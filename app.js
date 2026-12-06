@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v411';
+const APP_VERSION = 'v412';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -4089,12 +4089,13 @@ function bioClass(kind, v, n){
   return /^Sources\n/.test(v.ar) ? ' bio-sources' : '';
 }
 function bioHeadHTML(ar){
-  const [name, ...rest] = ar.split('\n');
+  const [first, ...rest] = ar.split('\n');
+  const [name, aka] = first.split(/, (?=known also)/);
   const rows = rest.map(l => {
     const m = l.match(/^([A-Za-z ]+):\s*(.*)$/);
     return m ? `<div class="bio-row"><span class="bio-label">${m[1]}</span><span>${m[2]}</span></div>` : `<div class="bio-row">${l}</div>`;
   }).join('');
-  return `<div class="bio-name">${name}</div>${rows}`;
+  return `<div class="bio-name">${name}</div>${aka ? `<div class="bio-aka">${aka[0].toUpperCase() + aka.slice(1)}</div>` : ''}${rows}`;
 }
 function openQasida(i){
   applyTextScale();

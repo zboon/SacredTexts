@@ -1231,7 +1231,8 @@
   }
   /* Biography fact sheet and sources (kind 'g'). */
   .verse.bio-head{ border-color:var(--gold-soft); border-top:3px solid var(--gold); }
-  .bio-name{ font-family:'Crimson Pro',serif; font-size:calc(1.35rem * var(--latin-scale)); font-weight:700; color:var(--ar-color); text-align:center; line-height:1.4; margin-bottom:.7rem; }
+  .bio-name{ font-family:'Crimson Pro',serif; font-size:calc(2rem * var(--latin-scale)); font-weight:700; color:var(--ar-color); text-align:center; line-height:1.25; margin-bottom:.35rem; }
+  .bio-aka{ font-size:calc(.95rem * var(--latin-scale)); font-style:italic; color:var(--ink-soft); text-align:center; margin-bottom:.8rem; }
   .bio-row{ display:flex; gap:.7rem; font-size:calc(.98rem * var(--latin-scale)); line-height:1.55; color:var(--ink); padding:.35rem 0; border-top:1px solid var(--rule-soft); text-align:left; }
   .bio-label{ flex:0 0 4.2rem; font-variant:small-caps; letter-spacing:.06em; font-weight:700; color:var(--gold); }
   .verse.bio-sources{ background:transparent; border:0; box-shadow:none; padding-top:.4rem; }
