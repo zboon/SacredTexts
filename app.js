@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v413';
+const APP_VERSION = 'v414';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -2197,7 +2197,7 @@ function savedListIcon(){
   </svg>`;
 }
 function favMark(){
-  return `<button class="fav-mark" onclick="selectTab('favs')" aria-label="My bookmarks" title="My bookmarks">${savedListIcon()}</button>`;
+  return `<button class="fav-mark" onclick="selectTab('favs')" aria-label="My bookmarks">${savedListIcon()}<span>Bookmarks</span></button>`;
 }
 
 /* The calendar's header icon and home-page line live in calendar.js; these keep the

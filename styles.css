@@ -310,12 +310,15 @@
      mirrored on the opposite side. */
   .fav-mark{
     position:absolute;top:calc(env(safe-area-inset-top, 0px) + .8rem);left:3.55rem;
-    width:2.3rem;height:2.3rem;border-radius:50%;border:none;cursor:pointer;
+    height:2.3rem;padding:0 .8rem 0 .65rem;gap:.4rem;border-radius:1.15rem;border:none;cursor:pointer;
     background:rgba(250,245,234,.14);color:var(--paper);
     display:flex;align-items:center;justify-content:center;
+    font-family:'Crimson Pro',serif;font-size:.95rem;font-weight:600;white-space:nowrap;
   }
   .fav-mark:active{background:rgba(250,245,234,.28)}
   .fav-mark svg{width:1.15rem;height:1.15rem;display:block}
+  /* The pill is wider than the old round button, so the calendar button moves over. */
+  @media (min-width:900px){ .masthead:not(.compact) .cal-mark{ left:11.6rem; } }
 
   /* ---------- top nav bar (sections, left-to-right) ---------- */
   .tabbar{
