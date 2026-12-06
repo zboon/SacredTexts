@@ -1229,6 +1229,13 @@
     font-size:calc(1.06rem * var(--latin-scale)); font-weight:400;
     text-align:left; line-height:1.75; color:var(--ink);
   }
+  /* Biography fact sheet and sources (kind 'g'). */
+  .verse.bio-head{ border-color:var(--gold-soft); border-top:3px solid var(--gold); }
+  .bio-name{ font-family:'Crimson Pro',serif; font-size:calc(1.35rem * var(--latin-scale)); font-weight:700; color:var(--ar-color); text-align:center; line-height:1.4; margin-bottom:.7rem; }
+  .bio-row{ display:flex; gap:.7rem; font-size:calc(.98rem * var(--latin-scale)); line-height:1.55; color:var(--ink); padding:.35rem 0; border-top:1px solid var(--rule-soft); text-align:left; }
+  .bio-label{ flex:0 0 4.2rem; font-variant:small-caps; letter-spacing:.06em; font-weight:700; color:var(--gold); }
+  .verse.bio-sources{ background:transparent; border:0; box-shadow:none; padding-top:.4rem; }
+  .verse.bio-sources .v-latin{ font-size:calc(.8rem * var(--latin-scale)); line-height:1.5; color:var(--ink-soft); }
   .home-grid{
     display:flex; flex-wrap:wrap; gap:.6rem;
     justify-content:center;
