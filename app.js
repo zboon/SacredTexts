@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v412';
+const APP_VERSION = 'v413';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -2184,11 +2184,20 @@ function liveClass(){ return session.role ? ' live' : ''; }
 
 /* Home keeps the large logo header + subhead. */
 /* Favorites is no longer one of the home-page menu tiles, so it needs a
-   way in from the header instead — same icon used on a reader's own
-   bookmark button, just always "off" here since this isn't bookmarking
-   any one piece. */
+   way in from the header instead — a list icon, deliberately not the reader's
+   bookmark glyph (see savedListIcon()). */
+/* A different glyph from bookmarkIcon() on purpose: that one is the reader's
+   "save this piece" toggle, this one opens the list of what is saved. Same
+   icon for both left readers unsure which they were pressing. */
+function savedListIcon(){
+  return `<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none"
+    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 3.5h6.2a.8.8 0 0 1 .8.8v8.9a.4.4 0 0 1-.64.32L7.5 11.4l-2.86 2.12A.4.4 0 0 1 4 13.2V3.5z"/>
+    <path d="M14 6h6M14 11h6M4 18h16"/>
+  </svg>`;
+}
 function favMark(){
-  return `<button class="fav-mark" onclick="selectTab('favs')" aria-label="Favorites">${bookmarkIcon(false)}</button>`;
+  return `<button class="fav-mark" onclick="selectTab('favs')" aria-label="My bookmarks" title="My bookmarks">${savedListIcon()}</button>`;
 }
 
 /* The calendar's header icon and home-page line live in calendar.js; these keep the
