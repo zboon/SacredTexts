@@ -304,20 +304,19 @@
     else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
     else line = esc(nextMonthLine(t, h));
     return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
-      + '<span class="cb-row"><span class="cb-n">' + h.d + '</span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(sdate(t)) + '</small></span>' + moonSVG(46, m.p) + '</span>'
+      + '<span class="cb-row"><span class="cb-n">' + h.d + '</span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(sdate(t)) + '</small></span>' + moonSVG(60, m.p) + '</span>'
       + (arDate(t) ? '<span class="cb-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</span>' : '')
       + '<span class="cb-next"><span class="cb-t">' + line + '</span><span class="cb-c">›</span></span></button>';
   }
   window.calendarStripHTML = function(){
     try {
       var banner = bannerHTML();
-      var t = today(), h = hijriOf(t), ev = eventsOn(h, t, null);
-      var first = ev[0];
-      if(!first) return banner;      /* the slim line (wide screens) appears only on a day that has a date */
-      var more = ev.length > 1 ? ' <span class="cal-more">+' + (ev.length - 1) + '</span>' : '';
-      var line = first ? '<span class="cal-strip-ev"><i class="k-' + first.kind + '"></i><span class="cal-strip-t">' + esc((first.kind === 'urs' ? 'Urs: ' : '') + first.title) + more + '</span></span>' : '';
+      var t = today(), h = hijriOf(t), evNow = eventsOn(h, t, ALL), up = upcoming(1)[0], line;
+      if(evNow.length) line = '<i class="k-' + evNow[0].kind + '"></i>Today · ' + esc(evTitle(evNow[0])) + (evNow.length > 1 ? ' +' + (evNow.length - 1) : '');
+      else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
+      else line = esc(nextMonthLine(t, h));
       return banner + '<button type="button" class="cal-strip" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
-        + line + '<span class="cal-strip-d">' + esc(hText(h, false)) + '</span></button>';
+        + '<span class="cs-d"><b>' + h.d + '</b> ' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</span><span class="cs-ev">' + line + '</span><span class="cs-c">›</span></button>';
     } catch(e){ return ''; }
   };
   window.calMarkHTML = function(){
@@ -355,14 +354,11 @@
     if(typeof fn === 'function') fn(e.open.idx);
   };
 
-  var CSS = '.cal-strip{display:flex;align-items:center;justify-content:center;gap:.5rem;width:calc(100% - 2rem);max-width:30rem;margin:.35rem auto 0;padding:.15rem .5rem;background:none;border:0;color:var(--ink-soft,#666);font-size:.76rem;line-height:1.3;white-space:nowrap;overflow:hidden}'
-    + '.cal-strip-ev{display:flex;align-items:center;gap:.35rem;min-width:0;color:var(--ink,#222)}.cal-strip-t{overflow:hidden;text-overflow:ellipsis}'
-    + '.cal-strip-d{flex:none;opacity:.85}.cal-strip-d::before{content:"\\00b7";margin-right:.5rem}'
-    + '.cal-more{color:var(--ink-soft,#666);font-weight:400;white-space:nowrap}.cal-strip:hover .cal-strip-t,.cal-strip:focus-visible .cal-strip-t{text-decoration:underline}'
-    + '.cal-strip-ev i,.cal-dots i{display:inline-block;width:.45rem;height:.45rem;border-radius:50%;flex:none}'
+  var CSS = '.cal-strip{display:flex;align-items:center;gap:.7rem;border:0;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);border-radius:999px;padding:.4rem .5rem .4rem 1rem;font-size:.82rem;line-height:1.25;box-shadow:0 2px 8px rgba(0,0,0,.16);cursor:pointer;margin:.35rem auto 0;max-width:46rem}'
+    + '.cs-d{flex:none;white-space:nowrap}.cs-d b{font-size:1.1rem;margin-right:.1rem}.cs-ev{flex:1;min-width:0;display:flex;align-items:center;gap:.4rem;color:#e6c97a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs-c{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#e6c97a}.cal-strip:hover .cs-c,.cal-strip:focus-visible .cs-c{background:rgba(255,255,255,.28)}'
+    + '.cal-strip i{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;flex:none;background:var(--k);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'
     + '.k-urs{--k:#8a2b3d}.k-birth{--k:#2f7a4f}.k-occasion{--k:#a47a1f}.k-history{--k:#3a4f9a}'
     + 'html.dark .k-urs{--k:#e58a9b}html.dark .k-birth{--k:#6fcf97}html.dark .k-occasion{--k:#e0b252}html.dark .k-history{--k:#8fa3ec}'
-    + '.cal-strip-ev i,.cal-dots i{background:var(--k)}'
     + '.cal{max-width:40rem;margin:0 auto;padding:.4rem .9rem 2rem;display:flex;flex-direction:column;gap:.9rem;color:var(--ink,#222)}'
     + '.cal-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}'
     + '.cal-title{text-align:center;display:flex;flex-direction:column;align-items:center;line-height:1.25}.cal-title b{font-size:1.15rem}.cal-title small{color:var(--ink-soft,#666);font-size:.8rem}'
@@ -402,10 +398,10 @@
     + '.cal-ym.now{border-color:var(--gold,#a47a1f);box-shadow:inset 0 0 0 1.5px var(--gold,#a47a1f)}.cal-ym small{color:var(--ink-soft,#666);font-size:.75rem}.cal-ym em{font-style:normal;font-size:.75rem;font-weight:700;color:#8a2b3d}html.dark .cal-ym em{color:#e58a9b}'
     + '.cal-link{color:var(--accent-green,#1E5540);text-decoration:underline;font-size:inherit}.cal-off{display:flex;gap:.4rem}.cal-off button{flex:1;padding:.5rem .3rem;border-radius:10px;border:1.5px solid var(--paper-edge,#ccc);font-size:.8rem;color:var(--ink-soft,#666)}.cal-off button.on{border-color:var(--accent-green,#1E5540);color:var(--ink,#222);font-weight:700}'
     /* the home banner: a phone-width card; wide screens keep the slim line in the header row */
-    + '.cal-banner{display:flex;flex-direction:column;gap:.55rem;width:calc(100% - 2rem);max-width:34rem;margin:.9rem auto 0;padding:.9rem 1rem;border-radius:18px;text-align:left;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);box-shadow:0 3px 10px rgba(0,0,0,.16);border:0}'
-    + '.cb-row{display:flex;align-items:center;gap:.8rem}.cb-n{font-size:2.6rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.cb-m{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}.cb-m b{font-size:1.05rem}.cb-m small{opacity:.8;font-size:.78rem}'
-    + '.cb-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.1rem;color:#e6c97a;text-align:right;display:block;border-top:1px solid rgba(255,255,255,.18);padding-top:.45rem}'
-    + '.cb-next{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.82rem}.cb-t{display:flex;align-items:center;gap:.4rem;min-width:0;line-height:1.3}.cb-c{font-size:1.2rem;color:#e6c97a}'
+    + '.cal-banner{display:flex;flex-direction:column;gap:.75rem;width:calc(100% - 1.6rem);max-width:36rem;margin:1rem auto 0;padding:1.2rem 1.3rem;border-radius:22px;text-align:left;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);box-shadow:0 3px 10px rgba(0,0,0,.16);border:0}'
+    + '.cb-row{display:flex;align-items:center;gap:.8rem}.cb-n{font-size:3.2rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.cb-m{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}.cb-m b{font-size:1.12rem}.cb-m small{opacity:.8;font-size:.88rem}'
+    + '.cb-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.35rem;color:#e6c97a;text-align:right;display:block;border-top:1px solid rgba(255,255,255,.18);padding-top:.6rem}'
+    + '.cb-next{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.98rem}.cb-t{display:flex;align-items:center;gap:.4rem;min-width:0;line-height:1.3}.cb-c{flex:none;width:2rem;height:2rem;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#e6c97a}'
     + '.cb-k{width:.5rem;height:.5rem;border-radius:50%;background:var(--k);flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'
     + '@media (max-width:899px){.cal-strip{display:none}}@media (min-width:900px){.cal-banner{display:none}}'
     /* the header icon: same treatment as the bookmark beside it */

@@ -1320,9 +1320,11 @@
        screen it takes no room from the ring of tiles. */
     .cal-strip{
       position:absolute; z-index:41; margin:0;
-      top:calc(env(safe-area-inset-top, 0px) + .8rem); left:50%; transform:translateX(-50%);
-      width:min(30rem, calc(100% - 22rem)); height:2.3rem;
+      top:calc(env(safe-area-inset-top, 0px) + .65rem); left:50%; transform:translateX(-50%);
+      width:min(46rem, calc(100% - 20rem));
     }
+    /* the strip below is how the calendar is opened on a wide screen, so the round icon goes */
+    html.is-home .masthead .cal-mark{ display:none; }
     .home-grid.radial{
       display:block; position:relative; box-sizing:border-box;
       width:calc(var(--S) * 2.2); max-width:100%;
