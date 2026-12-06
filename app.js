@@ -4051,17 +4051,18 @@ function readerHTML(q, backOnclick, kind, idx){
       ${(q.video || audioFor(kind, idx).length) ? `<button class="qtune" onclick="openPlayerFor('${kind}',${idx},1)">▶ Listen to the tune</button>` : ''}
       ${q.video2 ? `<button class="qtune" onclick="openPlayerFor('${kind}',${idx},2)">▶ Listen — alternate version</button>` : ''}`}
       ${q.verses.map((v,n)=> v.omit ? '' : `
-        <article class="verse ${v.refrain||v.refrainCont?'refrain':''} ${v.instruction?'v-instruction':''}${kind==='d'&&placedVerse(idx,n)?' placed':''}" data-v="${n}">
+        <article class="verse ${v.refrain||v.refrainCont?'refrain':''} ${v.instruction?'v-instruction':''}${kind==='d'&&placedVerse(idx,n)?' placed':''}${bioClass(kind, v, n)}" data-v="${n}">
           ${kind === 'd' ? `<button class="verse-place ${placedVerse(idx,n)?'on':''}"
             onclick="placeVerse(${idx},${n})"
             aria-label="${placedVerse(idx,n)?'Remove my place':'Mark my place here'}"
             title="${placedVerse(idx,n)?'Remove my place':'Mark my place here'}">${bookmarkIcon(placedVerse(idx,n))}</button>` : ''}
-          <div class="v-num">${toArNum(verseNo(kind, idx, n))}</div>
+          ${kind === 'g' ? '' : `<div class="v-num">${toArNum(verseNo(kind, idx, n))}</div>`}
           ${v.refrain?'<div class="refrain-note">Chorus · يُرَدَّد</div>':''}
           ${v.instruction?'<div class="instruction-note">Instruction · إِرْشَاد</div>':''}
           ${v.note?`<div class="v-note">${v.note}</div>`:''}
           ${q.latin
-            ? `<div class="v-latin${q.prose ? ' v-prose' : ''}">${stripBreaks(v.ar).replaceAll('\n','<br>')}</div>`
+            ? (kind === 'g' && n === 0 ? bioHeadHTML(v.ar)
+              : `<div class="v-latin${q.prose ? ' v-prose' : ''}">${stripBreaks(v.ar).replaceAll('\n','<br>')}</div>`)
             : `${(() => {
                 const sp = splitBasmala(stripBreaks(v.ar));
                 if(!sp) return `<div class="v-ar">${arHTML(v.ar, kind==='d')}${v.sep ? ` <span class="v-salawat">${v.sep}</span>` : ''}</div>`;
@@ -4076,6 +4077,23 @@ function readerHTML(q, backOnclick, kind, idx){
       ${pageView ? '' : chapterNav(kind, idx)}
     </main>
 `;
+}
+/* Biographies (kind 'g'): the first card is a fact sheet (name, born, died,
+   works) and the last is the Sources list. Both are set apart from the
+   body paragraphs, and no card is numbered. */
+function bioClass(kind, v, n){
+  if(kind !== 'g') return '';
+  if(n === 0) return ' bio-head';
+  return /^Sources\n/.test(v.ar) ? ' bio-sources' : '';
+}
+function bioHeadHTML(ar){
+  const [first, ...rest] = ar.split('\n');
+  const [name, aka] = first.split(/, (?=known also)/);
+  const rows = rest.map(l => {
+    const m = l.match(/^([A-Za-z ]+):\s*(.*)$/);
+    return m ? `<div class="bio-row"><span class="bio-label">${m[1]}</span><span>${m[2]}</span></div>` : `<div class="bio-row">${l}</div>`;
+  }).join('');
+  return `<div class="bio-name">${name}</div>${aka ? `<div class="bio-aka">${aka[0].toUpperCase() + aka.slice(1)}</div>` : ''}${rows}`;
 }
 function openQasida(i){
   applyTextScale();
