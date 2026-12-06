@@ -50,7 +50,7 @@
     var m = Math.floor((24 * l) / 709), d = l - Math.floor((709 * m) / 24);
     return { y: 30 * n + j - 30, m: m, d: d };
   }
-  function hijriOf(date){
+  function rawHijri(date){
     if(FMT){
       var o = {};
       FMT.formatToParts(date).forEach(function(p){ if(p.type === 'day' || p.type === 'month' || p.type === 'year') o[p.type] = parseInt(p.value, 10); });
@@ -58,6 +58,11 @@
     }
     return tabular(date);
   }
+  /* "Change by a day": a locally sighted calendar can run a day behind Umm al-Qura. The reader's
+     choice (-1, 0 or +1) is kept on this device and applied everywhere a Hijri date is worked out. */
+  var OFF_KEY = 'cal-offset', OFFSET = 0;
+  try { var so = parseInt(localStorage.getItem(OFF_KEY), 10); if(so === -1 || so === 1) OFFSET = so; } catch(e){}
+  function hijriOf(date){ return rawHijri(OFFSET ? addDays(date, OFFSET) : date); }
   function gText(g){ return g.getDate() + ' ' + GMON[g.getMonth()] + ' ' + g.getFullYear(); }
   function hText(h, withYear){ return h.d + ' ' + MONTHS[h.m - 1][0] + (withYear === false ? '' : ' ' + h.y + ' AH'); }
 
@@ -129,7 +134,7 @@
   function today(){ var t = new Date(); return noon(t.getFullYear(), t.getMonth(), t.getDate()); }
   function init(){
     var t = today(), h = hijriOf(t);
-    st = { filt:{ urs:true, birth:true, occasion:true, history:true }, sel:h.d - 1, list:[] };
+    st = { filt:{ urs:true, birth:true, occasion:true, history:true }, sel:h.d - 1, list:[], view:'today', vy:h.y, offOpen:false };
     setMonthFrom(addDays(t, -(h.d - 1)));
   }
 
@@ -150,7 +155,7 @@
     st.list.push(e);
     return '<button type="button" class="cal-ev" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>';
   }
-  function body(){
+  function monthBody(){
     st.list = [];
     var t = today(), th = hijriOf(t);
     var last = addDays(st.first, st.len - 1);
@@ -183,8 +188,104 @@
     h += '<section class="cal-sec"><h2>This month</h2>'
       + (month.length ? month.map(function(x){ return '<div class="cal-mrow"><span class="cal-md">' + x.h.d + '<small>' + x.g.getDate() + ' ' + GMON[x.g.getMonth()] + '</small></span>' + eventRow(x.e, x.h, x.g) + '</div>'; }).join('')
         : '<p class="cal-none">Nothing recorded this month yet.</p>') + '</section>';
-    h += '<p class="cal-foot">Hijri dates are worked out on your device and can differ by a day from a printed or locally sighted calendar.</p>';
     return h;
+  }
+  /* ---- moon ---- */
+  var SYN = 29.530588853;
+  function moonInfo(date){
+    var jd = date.getTime() / 86400000 + 2440587.5;
+    var age = (((jd - 2451550.1) % SYN) + SYN) % SYN, p = age / SYN;
+    var lit = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100);
+    var name = age < 1.85 ? 'New moon' : age < 5.54 ? 'Waxing crescent' : age < 9.23 ? 'First quarter' : age < 12.92 ? 'Waxing gibbous'
+      : age < 16.61 ? 'Full moon' : age < 20.3 ? 'Waning gibbous' : age < 23.99 ? 'Last quarter' : age < 27.68 ? 'Waning crescent' : 'New moon';
+    return { p:p, lit:lit, name:name };
+  }
+  function moonSVG(size, p){
+    var r = 20, c = 22, k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * r, d;
+    if(p < 0.5) d = 'M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + c + ' ' + (c + r) + ' A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + (k > 0 ? 0 : 1) + ' ' + c + ' ' + (c - r) + ' Z';
+    else d = 'M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 0 0 ' + c + ' ' + (c + r) + ' A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + (k > 0 ? 1 : 0) + ' ' + c + ' ' + (c - r) + ' Z';
+    return '<svg class="cal-moon" viewBox="0 0 44 44" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#0c2118" stroke="rgba(255,255,255,.18)"/><path d="' + d + '" fill="#efe7c6"/></svg>';
+  }
+  var MABB = ['MUH','SAF','RAB I','RAB II','JUM I','JUM II','RAJ','SHA','RAM','SHW','DHQ','DHH'];
+  var WD_LONG = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function arDate(date){
+    try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(OFFSET ? addDays(date, OFFSET) : date); } catch(e){ return ''; }
+  }
+  function sdate(g){ return WD_LONG[g.getDay()] + ' ' + g.getDate() + ' ' + GMON[g.getMonth()]; }
+  function inDays(n){ return n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'; }
+  function evTitle(e){ return (e.kind === 'urs' ? 'Urs of ' : '') + e.title; }
+  var ALL = { urs:true, birth:true, occasion:true, history:true };
+  /* The next dates after today, soonest first (scans up to a year and a bit ahead). */
+  function upcoming(limit){
+    var t = today(), out = [];
+    for(var i = 1; i <= 400 && out.length < limit; i++){
+      var g = addDays(t, i), h = hijriOf(g);
+      eventsOn(h, g, ALL).forEach(function(e){ if(out.length < limit) out.push({ e:e, g:g, h:h, n:i }); });
+    }
+    return out;
+  }
+  function nextMonthLine(t, h){
+    var first = addDays(t, -(h.d - 1)), left = monthLen(first) - h.d + 1;
+    return MONTHS[h.m % 12][0] + ' ' + inDays(left);
+  }
+
+  /* ---- Today / Month / Year ---- */
+  function tabs(){
+    return '<div class="cal-seg" role="tablist">' + [['today','Today'],['month','Month'],['year','Year']].map(function(x){
+      return '<button type="button" role="tab" aria-selected="' + (st.view === x[0]) + '" class="' + (st.view === x[0] ? 'on' : '') + '" onclick="calView(\'' + x[0] + '\')">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function upRow(u){
+    st.list.push(u.e);
+    var inner = '<span class="cal-chip-d k-' + u.e.kind + '"><b>' + u.h.d + '</b><small>' + MABB[u.h.m - 1] + '</small></span>'
+      + '<span class="cal-ev-t"><b>' + esc(evTitle(u.e)) + '</b><small>' + esc(sdate(u.g)) + ' (' + inDays(u.n) + ')</small></span>' + (u.e.open ? '<span class="cal-chev">›</span>' : '');
+    return u.e.open ? '<button type="button" class="cal-up" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>' : '<div class="cal-up">' + inner + '</div>';
+  }
+  function todayBody(){
+    st.list = [];
+    var t = today(), h = hijriOf(t), m = moonInfo(new Date());
+    var evNow = eventsOn(h, t, ALL);
+    var out = '<section class="cal-hero"><div class="ch-top"><div class="ch-l"><small>' + esc(WD_LONG[t.getDay()] + ' ' + gText(t)) + '</small>'
+      + '<div class="ch-big"><span class="ch-n">' + h.d + '</span><span class="ch-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH</small></span></div></div>'
+      + moonSVG(86, m.p) + '</div>'
+      + (arDate(t) ? '<div class="ch-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</div>' : '')
+      + '<div class="ch-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span>' + esc(nextMonthLine(t, h)) + '</span></div></section>';
+    if(evNow.length) out += '<section class="cal-sec"><h2>Today</h2>' + evNow.map(function(e){ return eventRow(e, h, t); }).join('') + '</section>';
+    var up = upcoming(6);
+    out += '<section class="cal-sec"><h2>Coming up</h2>' + (up.length ? '<div class="cal-uplist">' + up.map(upRow).join('') + '</div>' : '<p class="cal-none">Nothing recorded in the coming year.</p>') + '</section>';
+    return out;
+  }
+  function monthFirstFor(y, m){
+    var t = today(), th = hijriOf(t), first = addDays(t, -(th.d - 1)), steps = (y * 12 + m) - (th.y * 12 + th.m);
+    for(var i = 0; i < Math.abs(steps); i++){
+      if(steps > 0) first = addDays(first, monthLen(first));
+      else { var pv = addDays(first, -1); first = addDays(pv, -(hijriOf(pv).d - 1)); }
+    }
+    return first;
+  }
+  function yearBody(){
+    var t = today(), th = hijriOf(t), y = st.vy, counts = {};
+    events().forEach(function(e){ if(e.dt.h && ALL[e.kind]) counts[e.dt.h.m] = (counts[e.dt.h.m] || 0) + 1; });
+    var f = monthFirstFor(y, 1), cards = '';
+    for(var m = 1; m <= 12; m++){
+      var len = monthLen(f), last = addDays(f, len - 1), cur = (y === th.y && m === th.m);
+      cards += '<button type="button" class="cal-ym' + (cur ? ' now' : '') + '" onclick="calGoMonth(' + y + ',' + m + ')"><b>' + esc(MONTHS[m - 1][0]) + '</b><span class="cal-ar">' + MONTHS[m - 1][1] + '</span>'
+        + '<small>' + f.getDate() + ' ' + GMON[f.getMonth()] + ' – ' + last.getDate() + ' ' + GMON[last.getMonth()] + '</small>'
+        + (counts[m] ? '<em>' + counts[m] + (counts[m] === 1 ? ' date' : ' dates') + '</em>' : '') + '</button>';
+      f = addDays(last, 1);
+    }
+    return '<div class="cal-head"><button type="button" class="cal-nav" onclick="calYear(-1)" aria-label="Previous year">‹</button>'
+      + '<div class="cal-title"><b>' + y + ' AH</b></div><button type="button" class="cal-nav" onclick="calYear(1)" aria-label="Next year">›</button></div>'
+      + '<div class="cal-years">' + cards + '</div>';
+  }
+  function offsetBox(){
+    return '<p class="cal-foot">Dates follow the Umm al-Qura calendar' + (OFFSET ? ' (adjusted ' + (OFFSET > 0 ? '+1' : '−1') + ' day)' : '') + '. <button type="button" class="cal-link" onclick="calOffOpen()">Change by a day</button></p>'
+      + (st.offOpen ? '<div class="cal-off">' + [[-1,'Back a day'],[0,'As calculated'],[1,'Forward a day']].map(function(x){
+          return '<button type="button" class="' + (x[0] === OFFSET ? 'on' : '') + '" onclick="calOffset(' + x[0] + ')">' + x[1] + '</button>'; }).join('') + '</div>' : '');
+  }
+  function body(){
+    var v = st.view === 'month' ? monthBody() : st.view === 'year' ? yearBody() : todayBody();
+    return '<div class="cal-top"><h1 class="cal-h1">Calendar</h1></div>' + tabs() + v + offsetBox();
   }
   function render(){
     var root = document.getElementById('cal-root');
@@ -197,14 +298,25 @@
     return '<div class="cal" id="cal-root">' + body() + '</div>';
   };
   window.openCalendar = function(){ st = null; selectTab('calendar'); };
+  function bannerHTML(){
+    var t = today(), h = hijriOf(t), m = moonInfo(new Date()), evNow = eventsOn(h, t, ALL), up = upcoming(1)[0], line;
+    if(evNow.length) line = '<span class="cb-k k-' + evNow[0].kind + '"></span>Today · ' + esc(evTitle(evNow[0])) + (evNow.length > 1 ? ' +' + (evNow.length - 1) : '');
+    else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
+    else line = esc(nextMonthLine(t, h));
+    return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
+      + '<span class="cb-row"><span class="cb-n">' + h.d + '</span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(sdate(t)) + '</small></span>' + moonSVG(46, m.p) + '</span>'
+      + (arDate(t) ? '<span class="cb-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</span>' : '')
+      + '<span class="cb-next"><span class="cb-t">' + line + '</span><span class="cb-c">›</span></span></button>';
+  }
   window.calendarStripHTML = function(){
     try {
+      var banner = bannerHTML();
       var t = today(), h = hijriOf(t), ev = eventsOn(h, t, null);
       var first = ev[0];
-      if(!first) return '';      /* the line appears only on a day that has a date; the header icon is always there */
+      if(!first) return banner;      /* the slim line (wide screens) appears only on a day that has a date */
       var more = ev.length > 1 ? ' <span class="cal-more">+' + (ev.length - 1) + '</span>' : '';
       var line = first ? '<span class="cal-strip-ev"><i class="k-' + first.kind + '"></i><span class="cal-strip-t">' + esc((first.kind === 'urs' ? 'Urs: ' : '') + first.title) + more + '</span></span>' : '';
-      return '<button type="button" class="cal-strip" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
+      return banner + '<button type="button" class="cal-strip" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
         + line + '<span class="cal-strip-d">' + esc(hText(h, false)) + '</span></button>';
     } catch(e){ return ''; }
   };
@@ -219,6 +331,21 @@
     render();
   };
   window.calToday = function(){ var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; render(); };
+  window.calView = function(v){
+    if(v === 'today'){ var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; }
+    if(v === 'year') st.vy = st.y;
+    st.view = v; render();
+  };
+  window.calYear = function(n){ st.vy += n; render(); };
+  window.calGoMonth = function(y, m){
+    var f = monthFirstFor(y, m), t = today(), th = hijriOf(t);
+    setMonthFrom(f); st.sel = (y === th.y && m === th.m) ? th.d - 1 : 0; st.view = 'month'; render();
+  };
+  window.calOffOpen = function(){ st.offOpen = !st.offOpen; render(); };
+  window.calOffset = function(n){
+    OFFSET = n; try { localStorage.setItem(OFF_KEY, String(n)); } catch(e){}
+    var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; st.vy = h.y; st.offOpen = false; render();
+  };
   window.calPick = function(i){ st.sel = i; render(); };
   window.calFilter = function(k){ st.filt[k] = !st.filt[k]; render(); };
   window.calOpen = function(i){
@@ -261,6 +388,26 @@
     + '.cal-ev-t{display:flex;flex-direction:column;min-width:0;flex:1;overflow-wrap:anywhere}.cal-ev-t small{color:var(--ink-soft,#666);font-size:.8rem}'
     + '.cal-ev-ar{font-family:"UthmanicHafs","Amiri",serif;font-size:1.15rem;color:var(--ar-color,var(--ink,#222))}.cal-ev .cal-chev{color:var(--gold,#a47a1f);font-size:1.2rem;align-self:center}'
     + '.cal-mrow{display:flex;gap:.6rem;align-items:flex-start}.cal-md{flex:none;width:3rem;text-align:center;font-weight:700;font-size:1.05rem;line-height:1.1;padding-top:.55rem}.cal-md small{display:block;font-weight:400;font-size:.62rem;color:var(--ink-soft,#666)}.cal-mrow .cal-ev{flex:1}'
+    + '.cal-top{display:flex;align-items:baseline;justify-content:space-between}.cal-h1{margin:0;font-size:1.6rem}'
+    + '.cal-seg{display:flex;background:var(--paper-edge,#eadfc6);border-radius:999px;padding:.2rem}.cal-seg button{flex:1;padding:.5rem;border-radius:999px;font-weight:600;font-size:.9rem;color:var(--ink-soft,#666)}.cal-seg button.on{background:var(--card,#fff);color:var(--ink,#222);box-shadow:0 1px 3px rgba(0,0,0,.15)}'
+    + '.cal-hero{background:linear-gradient(135deg,var(--theme,#123528),#1E5540);color:var(--paper,#FAF5EA);border-radius:18px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.7rem;box-shadow:0 4px 14px rgba(0,0,0,.18)}'
+    + '.ch-top{display:flex;justify-content:space-between;align-items:center;gap:1rem}.ch-l small{opacity:.8;font-size:.82rem}.ch-big{display:flex;align-items:center;gap:.7rem;margin-top:.15rem}'
+    + '.ch-n{font-size:3.4rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.ch-m{display:flex;flex-direction:column;line-height:1.2}.ch-m b{font-size:1.2rem}.ch-m small{opacity:.8}'
+    + '.ch-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.35rem;color:#e6c97a;text-align:right;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.18)}'
+    + '.ch-foot{display:flex;justify-content:space-between;gap:.6rem;font-size:.85rem;opacity:.92;flex-wrap:wrap}.ch-foot span:last-child{color:#e6c97a;font-weight:600}'
+    + '.cal-uplist{background:var(--card,#fff);border:1px solid var(--paper-edge,#ddd);border-radius:14px;overflow:hidden}'
+    + '.cal-up{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.7rem .8rem;color:var(--ink,#222);border-bottom:1px solid var(--paper-edge,#e6dcc2)}.cal-up:last-child{border-bottom:0}'
+    + '.cal-chip-d{flex:none;width:2.8rem;height:2.8rem;border-radius:10px;background:color-mix(in srgb,var(--k) 16%,var(--card,#fff));color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}.cal-chip-d b{font-size:1.1rem}.cal-chip-d small{font-size:.55rem;font-weight:700;letter-spacing:.04em}'
+    + '.cal-years{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.cal-ym{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;padding:.7rem .8rem;border:1px solid var(--paper-edge,#ddd);border-radius:12px;background:var(--card,#fff);color:var(--ink,#222);min-width:0}'
+    + '.cal-ym.now{border-color:var(--gold,#a47a1f);box-shadow:inset 0 0 0 1.5px var(--gold,#a47a1f)}.cal-ym small{color:var(--ink-soft,#666);font-size:.75rem}.cal-ym em{font-style:normal;font-size:.75rem;font-weight:700;color:#8a2b3d}html.dark .cal-ym em{color:#e58a9b}'
+    + '.cal-link{color:var(--accent-green,#1E5540);text-decoration:underline;font-size:inherit}.cal-off{display:flex;gap:.4rem}.cal-off button{flex:1;padding:.5rem .3rem;border-radius:10px;border:1.5px solid var(--paper-edge,#ccc);font-size:.8rem;color:var(--ink-soft,#666)}.cal-off button.on{border-color:var(--accent-green,#1E5540);color:var(--ink,#222);font-weight:700}'
+    /* the home banner: a phone-width card; wide screens keep the slim line in the header row */
+    + '.cal-banner{display:flex;flex-direction:column;gap:.55rem;width:calc(100% - 2rem);max-width:34rem;margin:.9rem auto 0;padding:.9rem 1rem;border-radius:18px;text-align:left;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);box-shadow:0 3px 10px rgba(0,0,0,.16);border:0}'
+    + '.cb-row{display:flex;align-items:center;gap:.8rem}.cb-n{font-size:2.6rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.cb-m{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}.cb-m b{font-size:1.05rem}.cb-m small{opacity:.8;font-size:.78rem}'
+    + '.cb-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.1rem;color:#e6c97a;text-align:right;display:block;border-top:1px solid rgba(255,255,255,.18);padding-top:.45rem}'
+    + '.cb-next{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.82rem}.cb-t{display:flex;align-items:center;gap:.4rem;min-width:0;line-height:1.3}.cb-c{font-size:1.2rem;color:#e6c97a}'
+    + '.cb-k{width:.5rem;height:.5rem;border-radius:50%;background:var(--k);flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'
+    + '@media (max-width:899px){.cal-strip{display:none}}@media (min-width:900px){.cal-banner{display:none}}'
     /* the header icon: same treatment as the bookmark beside it */
     + '.cal-mark{position:absolute;top:calc(env(safe-area-inset-top,0px) + .8rem);left:6.2rem;width:2.3rem;height:2.3rem;border-radius:50%;border:none;cursor:pointer;background:rgba(250,245,234,.14);color:var(--paper);display:flex;align-items:center;justify-content:center}'
     + '.cal-mark:active{background:rgba(250,245,234,.28)}.masthead.compact .cal-mark{position:static;top:auto;left:auto}'
