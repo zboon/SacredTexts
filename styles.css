@@ -1328,7 +1328,7 @@
     .home-grid.radial{
       display:block; position:relative; box-sizing:border-box;
       width:calc(var(--S) * 2.2); max-width:100%;
-      height:calc(var(--S) * 1.72 + 6.2rem);       /* the ring, then the spare row beneath */
+      height:calc(var(--S) * 1.72 + 2.6rem);       /* the ring, then a little room beneath */
       margin:0 auto; padding:0; border-bottom:none;
     }
     .home-grid.radial .home-seal{
