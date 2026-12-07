@@ -317,8 +317,8 @@
   }
   .fav-mark:active{background:rgba(250,245,234,.28)}
   .fav-mark svg{width:1.15rem;height:1.15rem;display:block}
-  /* The pill is wider than the old round button, so the calendar button moves over. */
-  @media (min-width:900px){ .masthead:not(.compact) .cal-mark{ left:11.6rem; } }
+  /* On the home header the pill sits under Live and the theme toggle, right-aligned. */
+  .masthead:not(.compact) .fav-mark{ left:auto; right:.9rem; top:calc(env(safe-area-inset-top, 0px) + 3.55rem); }
 
   /* ---------- top nav bar (sections, left-to-right) ---------- */
   .tabbar{
