@@ -134,7 +134,7 @@
   function today(){ var t = new Date(); return noon(t.getFullYear(), t.getMonth(), t.getDate()); }
   function init(){
     var t = today(), h = hijriOf(t);
-    st = { filt:{ urs:true, birth:true, occasion:true, history:true }, sel:h.d - 1, list:[], view:'today', vy:h.y, offOpen:false };
+    st = { filt:{ urs:true, birth:true, occasion:true, history:true }, sel:h.d - 1, list:[], view:'today', vy:h.y, offOpen:false, md:null, moonTimer:null };
     setMonthFrom(addDays(t, -(h.d - 1)));
   }
 
@@ -200,11 +200,20 @@
       : age < 16.61 ? 'Full moon' : age < 20.3 ? 'Waning gibbous' : age < 23.99 ? 'Last quarter' : age < 27.68 ? 'Waning crescent' : 'New moon';
     return { p:p, lit:lit, name:name };
   }
-  function moonSVG(size, p){
+  /* A phase as a picture: the lit part is an arc and an ellipse (seen from the northern hemisphere);
+     with an id it also gets faint craters so the large moon does not look flat. */
+  var CRATERS = [[14,15,5],[26,11,3.4],[29,25,6],[15,29,4.2],[22,20,3],[10,24,2.6],[32,17,2.4],[21,33,2.8]];
+  function moonSVG(size, p, id){
     var r = 20, c = 22, k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * r, d;
     if(p < 0.5) d = 'M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + c + ' ' + (c + r) + ' A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + (k > 0 ? 0 : 1) + ' ' + c + ' ' + (c - r) + ' Z';
     else d = 'M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 0 0 ' + c + ' ' + (c + r) + ' A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + (k > 0 ? 1 : 0) + ' ' + c + ' ' + (c - r) + ' Z';
-    return '<svg class="cal-moon" viewBox="0 0 44 44" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#0c2118" stroke="rgba(255,255,255,.18)"/><path d="' + d + '" fill="#efe7c6"/></svg>';
+    var extra = { dark:'', lit:'' };
+    if(id){
+      extra.dark = '<g>' + CRATERS.map(function(q){ return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '" fill="#26352d" opacity=".75"/>'; }).join('') + '</g>';
+      extra.lit = '<clipPath id="mc' + id + '"><path d="' + d + '"/></clipPath><g clip-path="url(#mc' + id + ')">'
+        + CRATERS.map(function(q){ return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '" fill="#8e8870" opacity=".3"/>'; }).join('') + '</g>';
+    }
+    return '<svg class="cal-moon" viewBox="0 0 44 44" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#16231d" stroke="rgba(255,255,255,.18)"/>' + extra.dark + '<path d="' + d + '" fill="#ece5c9"/>' + extra.lit + '</svg>';
   }
   var MABB = ['MUH','SAF','RAB I','RAB II','JUM I','JUM II','RAJ','SHA','RAM','SHW','DHQ','DHH'];
   var WD_LONG = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -229,6 +238,46 @@
     return MONTHS[h.m % 12][0] + ' ' + inDays(left);
   }
 
+  /* ---- the moon-phase view ---- */
+  var KEYN = ['New moon', 'First quarter', 'Full moon', 'Last quarter'];
+  function keyMoment(k){ return new Date((2451550.1 + k * SYN / 4 - 2440587.5) * 86400000); }
+  function keyAround(date){
+    var end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59);
+    var k = Math.floor(((end.getTime() / 86400000 + 2440587.5) - 2451550.1) / (SYN / 4));
+    return { cur:{ k:k, at:keyMoment(k) }, next:{ k:k + 1, at:keyMoment(k + 1) } };
+  }
+  function keyName(k){ return KEYN[((k % 4) + 4) % 4]; }
+  function evening(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18); }
+  function sameDay(a, b){ return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function keyCard(label, key, cls){
+    var d = noon(key.at.getFullYear(), key.at.getMonth(), key.at.getDate()), h = hijriOf(d);
+    return '<div class="cm-card' + (cls ? ' ' + cls : '') + '">' + (label ? '<span class="cm-tag">' + label + '</span>' : '')
+      + moonSVG(64, (((key.k % 4) + 4) % 4) / 4) + '<b>' + keyName(key.k) + '</b><small>' + esc(sdate(d)) + '</small><small>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + '</small></div>';
+  }
+  function moonHTML(){
+    var d = st.md, h = hijriOf(d), m = moonInfo(evening(d)), first = addDays(d, -(h.d - 1)), len = monthLen(first), last = addDays(first, len - 1);
+    var keys = {}, k0 = keyAround(first).cur.k;
+    for(var k = k0; k <= k0 + 6; k++){ var km = keyMoment(k); keys[km.getFullYear() + '-' + km.getMonth() + '-' + km.getDate()] = true; }
+    var cells = '';
+    for(var i = 0; i < len; i++){
+      var g = addDays(first, i), mi = moonInfo(evening(g)), sel = sameDay(g, d), key = keys[g.getFullYear() + '-' + g.getMonth() + '-' + g.getDate()];
+      cells += '<button type="button" class="cm-cell' + (sel ? ' sel' : '') + (key ? ' key' : '') + '" onclick="calMoonPick(' + i + ')">' + moonSVG(40, mi.p) + '<b>' + (i + 1) + '</b><small>' + g.getDate() + ' ' + GMON[g.getMonth()] + '</small></button>';
+    }
+    var ka = keyAround(d);
+    return '<h2 class="cm-h">Phases of the moon</h2>'
+      + '<div class="cm-big">' + moonSVG(210, m.p, 'big') + '</div>'
+      + '<div class="cm-date"><b>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + esc(sdate(d)) + ' · ' + esc(m.name) + ' · ' + m.lit + '% lit</small></div>'
+      + '<div class="cm-ctl"><button type="button" onclick="calMoonStep(-1)" aria-label="Back a day">−</button><button type="button" onclick="calMoonPlay()" aria-label="' + (st.moonTimer ? 'Pause' : 'Play') + '">' + (st.moonTimer ? '❚❚' : '▶') + '</button><button type="button" onclick="calMoonStep(1)" aria-label="Forward a day">+</button></div>'
+      + '<small class="cm-speed">2 days a second</small>'
+      + '<p class="cal-none">' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + ' AH · ' + first.getDate() + ' ' + GMON[first.getMonth()] + ' – ' + last.getDate() + ' ' + GMON[last.getMonth()] + '. Each day shows the moon in the evening.</p>'
+      + '<div class="cm-grid">' + cells + '</div>'
+      + '<div class="cm-cards">' + keyCard('Current', ka.cur, 'now') + keyCard('', ka.next, '') + '</div>'
+      + '<p class="cal-foot">Phases are calculated from the average lunar cycle, so they can differ a little from an almanac. The Islamic month itself begins with the sighting of the new crescent.</p>';
+  }
+  function moonBody(){ return '<button type="button" class="cal-link cm-back" onclick="calView(\'today\')">‹ Today</button><div id="cal-moon">' + moonHTML() + '</div>'; }
+  function moonRefresh(){ var el = document.getElementById('cal-moon'); if(el) el.innerHTML = moonHTML(); return !!el; }
+  function moonStop(){ if(st && st.moonTimer){ clearInterval(st.moonTimer); st.moonTimer = null; } }
+
   /* ---- Today / Month / Year ---- */
   function tabs(){
     return '<div class="cal-seg" role="tablist">' + [['today','Today'],['month','Month'],['year','Year']].map(function(x){
@@ -249,7 +298,7 @@
       + '<div class="ch-big"><span class="ch-n">' + h.d + '</span><span class="ch-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH</small></span></div></div>'
       + moonSVG(86, m.p) + '</div>'
       + (arDate(t) ? '<div class="ch-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</div>' : '')
-      + '<div class="ch-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span>' + esc(nextMonthLine(t, h)) + '</span></div></section>';
+      + '<div class="ch-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span class="ch-link" role="button" tabindex="0" onclick="calMoon()">Moon phases ›</span></div><div class="ch-mo">' + esc(nextMonthLine(t, h)) + '</div></section>';
     if(evNow.length) out += '<section class="cal-sec"><h2>Today</h2>' + evNow.map(function(e){ return eventRow(e, h, t); }).join('') + '</section>';
     var up = upcoming(6);
     out += '<section class="cal-sec"><h2>Coming up</h2>' + (up.length ? '<div class="cal-uplist">' + up.map(upRow).join('') + '</div>' : '<p class="cal-none">Nothing recorded in the coming year.</p>') + '</section>';
@@ -284,8 +333,8 @@
           return '<button type="button" class="' + (x[0] === OFFSET ? 'on' : '') + '" onclick="calOffset(' + x[0] + ')">' + x[1] + '</button>'; }).join('') + '</div>' : '');
   }
   function body(){
-    var v = st.view === 'month' ? monthBody() : st.view === 'year' ? yearBody() : todayBody();
-    return '<div class="cal-top"><h1 class="cal-h1">Calendar</h1></div>' + tabs() + v + offsetBox();
+    var v = st.view === 'month' ? monthBody() : st.view === 'year' ? yearBody() : st.view === 'moon' ? moonBody() : todayBody();
+    return '<div class="cal-top"><h1 class="cal-h1">Calendar</h1></div>' + tabs() + v + (st.view === 'moon' ? '' : offsetBox());
   }
   function render(){
     var root = document.getElementById('cal-root');
@@ -331,9 +380,23 @@
   };
   window.calToday = function(){ var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; render(); };
   window.calView = function(v){
+    moonStop();
     if(v === 'today'){ var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; }
     if(v === 'year') st.vy = st.y;
     st.view = v; render();
+  };
+  window.calMoon = function(){ st.md = today(); st.view = 'moon'; render(); window.scrollTo(0, 0); };
+  window.calMoonStep = function(n){ st.md = addDays(st.md, n); moonRefresh(); };
+  window.calMoonPick = function(i){ var h = hijriOf(st.md); st.md = addDays(addDays(st.md, -(h.d - 1)), i); moonRefresh(); };
+  window.calMoonPlay = function(){
+    if(st.moonTimer){ moonStop(); moonRefresh(); return; }
+    st.moonTimer = setInterval(function(){
+      if(!document.getElementById('cal-moon')){ moonStop(); return; }
+      var h = hijriOf(st.md), first = addDays(st.md, -(h.d - 1)), len = monthLen(first);
+      st.md = h.d >= len ? first : addDays(st.md, 1);
+      moonRefresh();
+    }, 500);
+    moonRefresh();
   };
   window.calYear = function(n){ st.vy += n; render(); };
   window.calGoMonth = function(y, m){
@@ -389,13 +452,22 @@
     + '.cal-hero{background:linear-gradient(135deg,var(--theme,#123528),#1E5540);color:var(--paper,#FAF5EA);border-radius:18px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.7rem;box-shadow:0 4px 14px rgba(0,0,0,.18)}'
     + '.ch-top{display:flex;justify-content:space-between;align-items:center;gap:1rem}.ch-l small{opacity:.8;font-size:.82rem}.ch-big{display:flex;align-items:center;gap:.7rem;margin-top:.15rem}'
     + '.ch-n{font-size:3.4rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.ch-m{display:flex;flex-direction:column;line-height:1.2}.ch-m b{font-size:1.2rem}.ch-m small{opacity:.8}'
-    + '.ch-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.35rem;color:#e6c97a;text-align:right;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.18)}'
+    + '.ch-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.15rem;color:#e6c97a;text-align:right;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.18)}'
     + '.ch-foot{display:flex;justify-content:space-between;gap:.6rem;font-size:.85rem;opacity:.92;flex-wrap:wrap}.ch-foot span:last-child{color:#e6c97a;font-weight:600}'
     + '.cal-uplist{background:var(--card,#fff);border:1px solid var(--paper-edge,#ddd);border-radius:14px;overflow:hidden}'
     + '.cal-up{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.7rem .8rem;color:var(--ink,#222);border-bottom:1px solid var(--paper-edge,#e6dcc2)}.cal-up:last-child{border-bottom:0}'
     + '.cal-chip-d{flex:none;width:2.8rem;height:2.8rem;border-radius:10px;background:color-mix(in srgb,var(--k) 16%,var(--card,#fff));color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}.cal-chip-d b{font-size:1.1rem}.cal-chip-d small{font-size:.55rem;font-weight:700;letter-spacing:.04em}'
     + '.cal-years{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.cal-ym{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;padding:.7rem .8rem;border:1px solid var(--paper-edge,#ddd);border-radius:12px;background:var(--card,#fff);color:var(--ink,#222);min-width:0}'
     + '.cal-ym.now{border-color:var(--gold,#a47a1f);box-shadow:inset 0 0 0 1.5px var(--gold,#a47a1f)}.cal-ym small{color:var(--ink-soft,#666);font-size:.75rem}.cal-ym em{font-style:normal;font-size:.75rem;font-weight:700;color:#8a2b3d}html.dark .cal-ym em{color:#e58a9b}'
+    + '.ch-link{color:#e6c97a;font-weight:600;cursor:pointer}.ch-mo{font-size:.8rem;opacity:.85;margin-top:-.35rem}'
+    + '.cm-back{align-self:flex-start;margin-bottom:-.4rem;font-size:.95rem;text-decoration:none}.cm-h{margin:.3rem 0 .2rem;font-size:1.3rem}'
+    + '#cal-moon{display:flex;flex-direction:column;gap:.7rem;align-items:center;text-align:center}.cm-big{margin:.3rem 0}.cm-big .cal-moon{filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}'
+    + '.cm-date{display:flex;flex-direction:column;gap:.15rem}.cm-date b{font-size:1.3rem}.cm-date small,.cm-speed{color:var(--ink-soft,#666);font-size:.85rem}'
+    + '.cm-ctl{display:flex;gap:.6rem}.cm-ctl button{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--card,#fff);border:1px solid var(--paper-edge,#ddd);font-size:1.2rem;color:var(--ink,#222)}'
+    + '.cm-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem .3rem;width:100%;margin-top:.4rem}'
+    + '.cm-cell{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .1rem;border-radius:12px;color:var(--ink,#222)}.cm-cell.sel{background:color-mix(in srgb,var(--gold,#a47a1f) 22%,var(--card,#fff))}.cm-cell b{font-size:.95rem}.cm-cell.key b{color:var(--gold,#a47a1f)}.cm-cell small{font-size:.62rem;color:var(--ink-soft,#666)}'
+    + '.cm-cards{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;width:100%}.cm-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:1rem .6rem;border:1px solid var(--paper-edge,#ddd);border-radius:14px;background:var(--card,#fff)}'
+    + '.cm-card.now{border:2px solid var(--accent-green,#1E5540)}.cm-tag{position:absolute;top:.5rem;left:.5rem;font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--accent-green,#1E5540) 18%,var(--card,#fff));color:var(--accent-green,#1E5540);padding:.15rem .45rem;border-radius:999px}.cm-card b{font-size:1.05rem;margin-top:.3rem}.cm-card small{color:var(--ink-soft,#666);font-size:.8rem}'
     + '.cal-link{color:var(--accent-green,#1E5540);text-decoration:underline;font-size:inherit}.cal-off{display:flex;gap:.4rem}.cal-off button{flex:1;padding:.5rem .3rem;border-radius:10px;border:1.5px solid var(--paper-edge,#ccc);font-size:.8rem;color:var(--ink-soft,#666)}.cal-off button.on{border-color:var(--accent-green,#1E5540);color:var(--ink,#222);font-weight:700}'
     /* the home banner: a phone-width card; wide screens keep the slim line in the header row */
     + '.cal-banner{display:flex;flex-direction:column;gap:.75rem;width:calc(100% - 1.6rem);max-width:36rem;margin:1rem auto 0;padding:1.2rem 1.3rem;border-radius:22px;text-align:left;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);box-shadow:0 3px 10px rgba(0,0,0,.16);border:0}'
