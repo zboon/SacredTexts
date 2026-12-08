@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v421';
+const APP_VERSION = 'v422';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -1170,7 +1170,6 @@ const TABS = [
   { id:'praises',      label:'Qasidas',             ar:'القصائد',                 theme:'plum'    },
   { id:'biographies',  label:'Biographies',         ar:'التَّرَاجِم',              theme:'rust'    },
   { id:'ottoman',      label:'Ottoman History',     ar:'التَّارِيخ الْعُثْمَانِي',      theme:'indigo'  },
-  { id:'more',         label:'More Soon',           ar:'وَقَرِيبًا الْمَزِيد',        theme:'neutral' },
 ];
 
 /* A hub tab stays highlighted while you're inside any of its sections.
@@ -1928,7 +1927,6 @@ const HOME_CARDS = [
   { id:'praises',     ar:'القصائد',                        en:'Qasidas',            theme:'plum',    desc:'Qasidas, ilahis and qawwalis.' },
   { id:'biographies', ar:'التَّرَاجِم',                       en:'Biographies',        theme:'rust',    desc:'Lives of the awliyā’ and scholars of the silsila, in brief.' },
   { id:'ottoman',     ar:'التَّارِيخ الْعُثْمَانِي',                en:'Ottoman History',    theme:'indigo',  desc:'The Ottoman caliphate’s history and its place in the transmission of the dīn.' },
-  { id:'more',        ar:'وَقَرِيبًا الْمَزِيد',                  en:'More Soon',          theme:'more',    desc:'Further sections are on their way — check back as they’re added.' },
 ];
 
 function sectionCount(id){
