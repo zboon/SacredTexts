@@ -258,50 +258,63 @@
     var d = st.md, h = hijriOf(d), m = moonInfo(evening(d)), first = addDays(d, -(h.d - 1)), len = monthLen(first), last = addDays(first, len - 1);
     var keys = {}, k0 = keyAround(first).cur.k;
     for(var k = k0; k <= k0 + 6; k++){ var km = keyMoment(k); keys[km.getFullYear() + '-' + km.getMonth() + '-' + km.getDate()] = true; }
-    var cells = '';
+    var ticks = '', strip = '', mx = 0, my = 0;
     for(var i = 0; i < len; i++){
-      var g = addDays(first, i), mi = moonInfo(evening(g)), sel = sameDay(g, d), key = keys[g.getFullYear() + '-' + g.getMonth() + '-' + g.getDate()];
-      cells += '<button type="button" class="cm-cell' + (sel ? ' sel' : '') + (key ? ' key' : '') + '" onclick="calMoonPick(' + i + ')">' + moonSVG(40, mi.p) + '<b>' + (i + 1) + '</b><small>' + g.getDate() + ' ' + GMON[g.getMonth()] + '</small></button>';
+      var g = addDays(first, i), mi = moonInfo(evening(g)), sel = (i === h.d - 1), key = keys[g.getFullYear() + '-' + g.getMonth() + '-' + g.getDate()];
+      var th = Math.PI * (1 - i / (len - 1)), x = 160 + 135 * Math.cos(th), y = 172 - 140 * Math.sin(th);
+      if(sel){ mx = x; my = y; }
+      ticks += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (key ? 4 : 2.4) + '" fill="' + (key ? '#e6c97a' : 'rgba(236,229,201,' + (0.25 + mi.lit / 140).toFixed(2) + ')') + '"/>'
+        + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="10" fill="transparent" onclick="calMoonPick(' + i + ')"/>';
+      strip += '<button type="button" class="cm-cell' + (sel ? ' sel' : '') + (key ? ' key' : '') + '" onclick="calMoonPick(' + i + ')">' + moonSVG(38, mi.p) + '<b>' + (i + 1) + '</b><small>' + g.getDate() + ' ' + GMON[g.getMonth()] + '</small></button>';
     }
     var ka = keyAround(d);
-    return '<h2 class="cm-h">Phases of the moon</h2>'
-      + '<div class="cm-big">' + moonSVG(210, m.p, 'big') + '</div>'
-      + '<div class="cm-date"><b>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + esc(sdate(d)) + ' · ' + esc(m.name) + ' · ' + m.lit + '% lit</small></div>'
-      + '<div class="cm-ctl"><button type="button" onclick="calMoonStep(-1)" aria-label="Back a day">−</button><button type="button" onclick="calMoonPlay()" aria-label="' + (st.moonTimer ? 'Pause' : 'Play') + '">' + (st.moonTimer ? '❚❚' : '▶') + '</button><button type="button" onclick="calMoonStep(1)" aria-label="Forward a day">+</button></div>'
-      + '<small class="cm-speed">2 days a second</small>'
-      + '<p class="cal-none">' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + ' AH · ' + first.getDate() + ' ' + GMON[first.getMonth()] + ' – ' + last.getDate() + ' ' + GMON[last.getMonth()] + '. Each day shows the moon in the evening.</p>'
-      + '<div class="cm-grid">' + cells + '</div>'
-      + '<div class="cm-cards">' + keyCard('Current', ka.cur, 'now') + keyCard('', ka.next, '') + '</div>'
-      + '<p class="cal-foot">Phases are calculated from the average lunar cycle, so they can differ a little from an almanac. The Islamic month itself begins with the sighting of the new crescent.</p>';
+    return '<h2 class="cm-h">Follow the moon</h2>'
+      + '<div class="cm-sky"><div class="cm-arch"><svg viewBox="0 0 320 200" aria-hidden="true">'
+      + '<path d="M25 172 A135 140 0 0 1 295 172" fill="none" stroke="rgba(230,201,122,.45)" stroke-width="1.2" stroke-dasharray="3 5"/>'
+      + '<line x1="10" y1="172" x2="310" y2="172" stroke="rgba(230,201,122,.35)" stroke-width="1"/>' + ticks + '</svg>'
+      + '<span class="cm-mark" style="left:' + (mx / 320 * 100).toFixed(2) + '%;top:' + (my / 200 * 100).toFixed(2) + '%">' + moonSVG(86, m.p, 'big') + '</span>'
+      + '<span class="cm-end l">' + first.getDate() + ' ' + GMON[first.getMonth()] + '</span><span class="cm-end r">' + last.getDate() + ' ' + GMON[last.getMonth()] + '</span></div>'
+      + '<div class="cm-date"><b>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(d)) + ' · ' + esc(m.name) + ' · ' + m.lit + '% lit</small></div>'
+      + '<div class="cm-ctl"><button type="button" onclick="calMoonStep(-1)" aria-label="Back a day">‹</button><button type="button" class="pl" onclick="calMoonPlay()" aria-label="' + (st.moonTimer ? 'Pause' : 'Play the month') + '">' + (st.moonTimer ? '❚❚' : '▶') + '</button><button type="button" onclick="calMoonStep(1)" aria-label="Forward a day">›</button></div></div>'
+      + '<p class="cal-none cm-note">Shown at about 6 pm each day. Gold marks the quarters, the full moon and the new moon.</p>'
+      + '<div class="cm-strip">' + strip + '</div>'
+      + '<div class="cm-cards">' + keyCard('Latest phase', ka.cur, 'now') + keyCard('Next phase', ka.next, '') + '</div>'
+      + '<p class="cal-foot">Phases follow the average lunar cycle, so they can differ a little from an almanac. The Islamic month itself begins with the sighting of the new crescent.</p>';
   }
   function moonBody(){ return '<button type="button" class="cal-link cm-back" onclick="calView(\'today\')">‹ Today</button><div id="cal-moon">' + moonHTML() + '</div>'; }
-  function moonRefresh(){ var el = document.getElementById('cal-moon'); if(el) el.innerHTML = moonHTML(); return !!el; }
+  function moonRefresh(){
+    var el = document.getElementById('cal-moon'); if(!el) return false;
+    el.innerHTML = moonHTML();
+    var sp = el.querySelector('.cm-strip'), c = sp && sp.querySelector('.sel');
+    if(c) sp.scrollLeft = c.offsetLeft - sp.clientWidth / 2 + c.clientWidth / 2;
+    return true;
+  }
   function moonStop(){ if(st && st.moonTimer){ clearInterval(st.moonTimer); st.moonTimer = null; } }
 
   /* ---- Today / Month / Year ---- */
   function tabs(){
-    return '<div class="cal-seg" role="tablist">' + [['today','Today'],['month','Month'],['year','Year']].map(function(x){
+    return '<div class="cal-tabs" role="tablist">' + [['today','Today'],['month','Month'],['year','Year']].map(function(x){
       return '<button type="button" role="tab" aria-selected="' + (st.view === x[0]) + '" class="' + (st.view === x[0] ? 'on' : '') + '" onclick="calView(\'' + x[0] + '\')">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
   function upRow(u){
     st.list.push(u.e);
-    var inner = '<span class="cal-chip-d k-' + u.e.kind + '"><b>' + u.h.d + '</b><small>' + MABB[u.h.m - 1] + '</small></span>'
-      + '<span class="cal-ev-t"><b>' + esc(evTitle(u.e)) + '</b><small>' + esc(sdate(u.g)) + ' (' + inDays(u.n) + ')</small></span>' + (u.e.open ? '<span class="cal-chev">›</span>' : '');
-    return u.e.open ? '<button type="button" class="cal-up" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>' : '<div class="cal-up">' + inner + '</div>';
+    var inner = '<span class="cl-dot k-' + u.e.kind + '"></span><span class="cal-ev-t"><b>' + esc(evTitle(u.e)) + '</b><small>' + u.h.d + ' ' + esc(MONTHS[u.h.m - 1][0]) + ' · ' + esc(sdate(u.g)) + ' · ' + inDays(u.n) + '</small></span>' + (u.e.open ? '<span class="cal-chev">›</span>' : '');
+    return u.e.open ? '<button type="button" class="cl-row" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>' : '<div class="cl-row">' + inner + '</div>';
   }
   function todayBody(){
     st.list = [];
     var t = today(), h = hijriOf(t), m = moonInfo(new Date());
     var evNow = eventsOn(h, t, ALL);
-    var out = '<section class="cal-hero"><div class="ch-top"><div class="ch-l"><small>' + esc(WD_LONG[t.getDay()] + ' ' + gText(t)) + '</small>'
-      + '<div class="ch-big"><span class="ch-n">' + h.d + '</span><span class="ch-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH</small></span></div></div>'
-      + moonSVG(86, m.p) + '</div>'
-      + (arDate(t) ? '<div class="ch-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</div>' : '')
-      + '<div class="ch-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span class="ch-link" role="button" tabindex="0" onclick="calMoon()">Moon phases ›</span></div><div class="ch-mo">' + esc(nextMonthLine(t, h)) + '</div></section>';
+    var out = '<section class="cal-sky"><div class="sk-top"><span class="sk-med"><b>' + h.d + '</b></span>'
+      + '<span class="sk-txt"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(WD_LONG[t.getDay()] + ' ' + gText(t)) + '</small></span>'
+      + '<span class="sk-moon">' + moonSVG(78, m.p) + '</span></div>'
+      + (arDate(t) ? '<div class="sk-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</div>' : '')
+      + '<div class="sk-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span class="sk-link" role="button" tabindex="0" onclick="calMoon()">Follow the moon ›</span></div>'
+      + '<div class="sk-sub">' + esc(nextMonthLine(t, h)) + '</div></section>';
     if(evNow.length) out += '<section class="cal-sec"><h2>Today</h2>' + evNow.map(function(e){ return eventRow(e, h, t); }).join('') + '</section>';
     var up = upcoming(6);
-    out += '<section class="cal-sec"><h2>Coming up</h2>' + (up.length ? '<div class="cal-uplist">' + up.map(upRow).join('') + '</div>' : '<p class="cal-none">Nothing recorded in the coming year.</p>') + '</section>';
+    out += '<section class="cal-sec"><h2>Ahead</h2>' + (up.length ? '<div class="cl-list">' + up.map(upRow).join('') + '</div>' : '<p class="cal-none">Nothing recorded in the coming year.</p>') + '</section>';
     return out;
   }
   function monthFirstFor(y, m){
@@ -314,13 +327,13 @@
   }
   function yearBody(){
     var t = today(), th = hijriOf(t), y = st.vy, counts = {};
-    events().forEach(function(e){ if(e.dt.h && ALL[e.kind]) counts[e.dt.h.m] = (counts[e.dt.h.m] || 0) + 1; });
+    events().forEach(function(e){ if(e.dt.h && ALL[e.kind]){ counts[e.dt.h.m] = counts[e.dt.h.m] || {}; counts[e.dt.h.m][e.kind] = (counts[e.dt.h.m][e.kind] || 0) + 1; } });
     var f = monthFirstFor(y, 1), cards = '';
     for(var m = 1; m <= 12; m++){
-      var len = monthLen(f), last = addDays(f, len - 1), cur = (y === th.y && m === th.m);
-      cards += '<button type="button" class="cal-ym' + (cur ? ' now' : '') + '" onclick="calGoMonth(' + y + ',' + m + ')"><b>' + esc(MONTHS[m - 1][0]) + '</b><span class="cal-ar">' + MONTHS[m - 1][1] + '</span>'
-        + '<small>' + f.getDate() + ' ' + GMON[f.getMonth()] + ' – ' + last.getDate() + ' ' + GMON[last.getMonth()] + '</small>'
-        + (counts[m] ? '<em>' + counts[m] + (counts[m] === 1 ? ' date' : ' dates') + '</em>' : '') + '</button>';
+      var len = monthLen(f), last = addDays(f, len - 1), cur = (y === th.y && m === th.m), c = counts[m] || {}, dots = '';
+      ['urs','birth','occasion','history'].forEach(function(kd){ for(var q = 0; q < Math.min(c[kd] || 0, 5); q++) dots += '<i class="k-' + kd + '"></i>'; });
+      cards += '<button type="button" class="cal-ym' + (cur ? ' now' : '') + '" onclick="calGoMonth(' + y + ',' + m + ')"><span class="ym-n">' + m + '</span><b>' + esc(MONTHS[m - 1][0]) + '</b><span class="cal-ar">' + MONTHS[m - 1][1] + '</span>'
+        + '<small>' + f.getDate() + ' ' + GMON[f.getMonth()] + ' – ' + last.getDate() + ' ' + GMON[last.getMonth()] + '</small><span class="ym-dots">' + dots + '</span></button>';
       f = addDays(last, 1);
     }
     return '<div class="cal-head"><button type="button" class="cal-nav" onclick="calYear(-1)" aria-label="Previous year">‹</button>'
@@ -328,8 +341,8 @@
       + '<div class="cal-years">' + cards + '</div>';
   }
   function offsetBox(){
-    return '<p class="cal-foot">Dates follow the Umm al-Qura calendar' + (OFFSET ? ' (adjusted ' + (OFFSET > 0 ? '+1' : '−1') + ' day)' : '') + '. <button type="button" class="cal-link" onclick="calOffOpen()">Change by a day</button></p>'
-      + (st.offOpen ? '<div class="cal-off">' + [[-1,'Back a day'],[0,'As calculated'],[1,'Forward a day']].map(function(x){
+    return '<p class="cal-foot">Dates follow the Umm al-Qura calendar' + (OFFSET ? ' (adjusted ' + (OFFSET > 0 ? '+1' : '−1') + ' day)' : '') + '. <button type="button" class="cal-link" onclick="calOffOpen()">Adjust for local sighting</button></p>'
+      + (st.offOpen ? '<div class="cal-off">' + [[-1,'A day earlier'],[0,'As calculated'],[1,'A day later']].map(function(x){
           return '<button type="button" class="' + (x[0] === OFFSET ? 'on' : '') + '" onclick="calOffset(' + x[0] + ')">' + x[1] + '</button>'; }).join('') + '</div>' : '');
   }
   function body(){
@@ -353,7 +366,7 @@
     else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
     else line = esc(nextMonthLine(t, h));
     return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
-      + '<span class="cb-row"><span class="cb-n">' + h.d + '</span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(sdate(t)) + '</small></span>' + moonSVG(60, m.p) + '</span>'
+      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '</b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(t)) + ' · ' + esc(m.name) + '</small></span>' + moonSVG(54, m.p) + '</span>'
       + (arDate(t) ? '<span class="cb-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</span>' : '')
       + '<span class="cb-next"><span class="cb-t">' + line + '</span><span class="cb-c">›</span></span></button>';
   }
@@ -385,7 +398,7 @@
     if(v === 'year') st.vy = st.y;
     st.view = v; render();
   };
-  window.calMoon = function(){ st.md = today(); st.view = 'moon'; render(); window.scrollTo(0, 0); };
+  window.calMoon = function(){ st.md = today(); st.view = 'moon'; render(); moonRefresh(); window.scrollTo(0, 0); };
   window.calMoonStep = function(n){ st.md = addDays(st.md, n); moonRefresh(); };
   window.calMoonPick = function(i){ var h = hijriOf(st.md); st.md = addDays(addDays(st.md, -(h.d - 1)), i); moonRefresh(); };
   window.calMoonPlay = function(){
@@ -417,7 +430,7 @@
     if(typeof fn === 'function') fn(e.open.idx);
   };
 
-  var CSS = '.cal-strip{display:flex;align-items:center;gap:.7rem;border:0;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);border-radius:999px;padding:.4rem .5rem .4rem 1rem;font-size:.82rem;line-height:1.25;box-shadow:0 2px 8px rgba(0,0,0,.16);cursor:pointer;margin:.35rem auto 0;max-width:46rem}'
+  var CSS = '.cal-strip{display:flex;align-items:center;gap:.7rem;border:1px solid rgba(230,201,122,.55);color:#f4efdc;background:linear-gradient(160deg,#0f1f2e,#17314a 60%,#1d4a46);border-radius:999px;padding:.4rem .5rem .4rem 1rem;font-size:.82rem;line-height:1.25;box-shadow:0 0 0 3px rgba(230,201,122,.1),0 2px 8px rgba(0,0,0,.18);cursor:pointer;margin:.35rem auto 0;max-width:46rem}'
     + '.cs-d{flex:none;white-space:nowrap}.cs-d b{font-size:1.1rem;margin-right:.1rem}.cs-ev{flex:1;min-width:0;display:flex;align-items:center;gap:.4rem;color:#e6c97a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs-c{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#e6c97a}.cal-strip:hover .cs-c,.cal-strip:focus-visible .cs-c{background:rgba(255,255,255,.28)}'
     + '.cal-strip i{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;flex:none;background:var(--k);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'
     + '.k-urs{--k:#8a2b3d}.k-birth{--k:#2f7a4f}.k-occasion{--k:#a47a1f}.k-history{--k:#3a4f9a}'
@@ -459,20 +472,34 @@
     + '.cal-chip-d{flex:none;width:2.8rem;height:2.8rem;border-radius:10px;background:color-mix(in srgb,var(--k) 16%,var(--card,#fff));color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}.cal-chip-d b{font-size:1.1rem}.cal-chip-d small{font-size:.55rem;font-weight:700;letter-spacing:.04em}'
     + '.cal-years{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.cal-ym{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;padding:.7rem .8rem;border:1px solid var(--paper-edge,#ddd);border-radius:12px;background:var(--card,#fff);color:var(--ink,#222);min-width:0}'
     + '.cal-ym.now{border-color:var(--gold,#a47a1f);box-shadow:inset 0 0 0 1.5px var(--gold,#a47a1f)}.cal-ym small{color:var(--ink-soft,#666);font-size:.75rem}.cal-ym em{font-style:normal;font-size:.75rem;font-weight:700;color:#8a2b3d}html.dark .cal-ym em{color:#e58a9b}'
+    + '.cal-tabs{display:flex;border-bottom:1px solid var(--paper-edge,#ddd)}.cal-tabs button{flex:1;padding:.7rem .4rem;font-weight:600;font-size:.95rem;color:var(--ink-soft,#666);border-bottom:3px solid transparent;margin-bottom:-1px}.cal-tabs button.on{color:var(--ink,#222);border-bottom-color:var(--gold,#a47a1f)}'
+    + '.cal-sky,.cal-banner{--sky:linear-gradient(160deg,#0f1f2e 0%,#17314a 55%,#1d4a46 100%);background:var(--sky);color:#f4efdc;border:1px solid rgba(230,201,122,.55);box-shadow:0 0 0 3px rgba(230,201,122,.12),0 6px 18px rgba(0,0,0,.22)}'
+    + '.cal-sky{position:relative;border-radius:22px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.7rem;background-image:radial-gradient(circle at 12% 24%,rgba(255,255,255,.7) 0 1px,transparent 1.6px),radial-gradient(circle at 62% 14%,rgba(255,255,255,.5) 0 1px,transparent 1.6px),radial-gradient(circle at 88% 70%,rgba(255,255,255,.45) 0 1px,transparent 1.6px),radial-gradient(circle at 30% 88%,rgba(255,255,255,.4) 0 1px,transparent 1.6px),var(--sky)}'
+    + '.sk-top{display:flex;align-items:center;gap:.9rem}.sk-med{flex:none;width:4rem;height:4rem;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #e6c97a;box-shadow:inset 0 0 0 4px #17314a,inset 0 0 0 5px rgba(230,201,122,.5)}.sk-med b{font-size:1.9rem;font-weight:600;color:#fff6dc;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif;line-height:1}'
+    + '.sk-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.sk-txt b{font-size:1.25rem;color:#e6c97a;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.sk-txt small{opacity:.8;font-size:.8rem}.sk-moon{flex:none;filter:drop-shadow(0 0 14px rgba(236,229,201,.35))}'
+    + '.sk-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.1rem;color:#fff6dc;text-align:center;padding:.5rem 0;border-top:1px solid rgba(230,201,122,.3);border-bottom:1px solid rgba(230,201,122,.3)}'
+    + '.sk-foot{display:flex;justify-content:space-between;gap:.6rem;font-size:.85rem}.sk-link{color:#e6c97a;font-weight:600;cursor:pointer}.sk-sub{font-size:.78rem;opacity:.75;margin-top:-.4rem}'
+    + '.cl-list{position:relative;display:flex;flex-direction:column;padding-left:.2rem}.cl-list::before{content:"";position:absolute;left:.78rem;top:.9rem;bottom:.9rem;width:2px;background:linear-gradient(var(--gold,#a47a1f),rgba(164,122,31,.15))}'
+    + '.cl-row{position:relative;display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.65rem .3rem .65rem 0;color:var(--ink,#222)}.cl-dot{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--k);border:3px solid var(--bg,#faf5ea);box-shadow:0 0 0 1.5px var(--k);z-index:1;margin-left:.25rem}'
+    + '.cal-years{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.5rem!important}.cal-ym{align-items:center!important;text-align:center!important;padding:.6rem .3rem!important}.cal-ym b{font-size:.85rem}.cal-ym small{font-size:.62rem!important}.ym-n{width:1.5rem;height:1.5rem;border-radius:50%;border:1.5px solid var(--gold,#a47a1f);color:var(--gold,#a47a1f);font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center}.ym-dots{display:flex;gap:.15rem;min-height:.5rem;flex-wrap:wrap;justify-content:center}.ym-dots i{width:.45rem;height:.45rem;border-radius:50%;background:var(--k)}'
+    + '.cm-sky{width:100%;border-radius:22px;border:1px solid rgba(230,201,122,.55);background:linear-gradient(170deg,#0b1722,#17314a 70%,#1d4a46);color:#f4efdc;padding:.8rem .8rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.5rem}.cm-arch{position:relative;width:100%;max-width:26rem;aspect-ratio:320/200}.cm-arch>svg{position:absolute;inset:0;width:100%;height:100%}'
+    + '.cm-mark{position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(0 0 16px rgba(236,229,201,.45));pointer-events:none;transition:left .25s,top .25s}.cm-end{position:absolute;bottom:0;font-size:.7rem;opacity:.75}.cm-end.l{left:2%}.cm-end.r{right:2%}'
+    + '.cm-sky .cm-date small{color:rgba(244,239,220,.8)}.cm-sky .cm-ctl button{background:rgba(255,255,255,.1);border:1px solid rgba(230,201,122,.5);color:#f4efdc}.cm-sky .cm-ctl button.pl{background:#e6c97a;color:#17314a;border-color:#e6c97a}'
+    + '.cm-note{font-size:.78rem!important;margin:0}.cm-strip{display:flex;gap:.35rem;overflow-x:auto;width:100%;padding:.3rem .1rem .5rem;scroll-snap-type:x proximity}.cm-strip .cm-cell{flex:none;width:3.6rem;scroll-snap-align:center}'
     + '.ch-link{color:#e6c97a;font-weight:600;cursor:pointer}.ch-mo{font-size:.8rem;opacity:.85;margin-top:-.35rem}'
     + '.cm-back{align-self:flex-start;margin-bottom:-.4rem;font-size:.95rem;text-decoration:none}.cm-h{margin:.3rem 0 .2rem;font-size:1.3rem}'
     + '#cal-moon{display:flex;flex-direction:column;gap:.7rem;align-items:center;text-align:center}.cm-big{margin:.3rem 0}.cm-big .cal-moon{filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}'
     + '.cm-date{display:flex;flex-direction:column;gap:.15rem}.cm-date b{font-size:1.3rem}.cm-date small,.cm-speed{color:var(--ink-soft,#666);font-size:.85rem}'
     + '.cm-ctl{display:flex;gap:.6rem}.cm-ctl button{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--card,#fff);border:1px solid var(--paper-edge,#ddd);font-size:1.2rem;color:var(--ink,#222)}'
-    + '.cm-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem .3rem;width:100%;margin-top:.4rem}'
+    + '.cm-grid{display:none}'
     + '.cm-cell{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .1rem;border-radius:12px;color:var(--ink,#222)}.cm-cell.sel{background:color-mix(in srgb,var(--gold,#a47a1f) 22%,var(--card,#fff))}.cm-cell b{font-size:.95rem}.cm-cell.key b{color:var(--gold,#a47a1f)}.cm-cell small{font-size:.62rem;color:var(--ink-soft,#666)}'
     + '.cm-cards{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;width:100%}.cm-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:1rem .6rem;border:1px solid var(--paper-edge,#ddd);border-radius:14px;background:var(--card,#fff)}'
-    + '.cm-card.now{border:2px solid var(--accent-green,#1E5540)}.cm-tag{position:absolute;top:.5rem;left:.5rem;font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--accent-green,#1E5540) 18%,var(--card,#fff));color:var(--accent-green,#1E5540);padding:.15rem .45rem;border-radius:999px}.cm-card b{font-size:1.05rem;margin-top:.3rem}.cm-card small{color:var(--ink-soft,#666);font-size:.8rem}'
+    + '.cm-card.now{border:2px solid var(--gold,#a47a1f)}.cm-tag{position:absolute;top:.5rem;left:.5rem;font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--accent-green,#1E5540) 18%,var(--card,#fff));color:var(--accent-green,#1E5540);padding:.15rem .45rem;border-radius:999px}.cm-card b{font-size:1.05rem;margin-top:.3rem}.cm-card small{color:var(--ink-soft,#666);font-size:.8rem}'
     + '.cal-link{color:var(--accent-green,#1E5540);text-decoration:underline;font-size:inherit}.cal-off{display:flex;gap:.4rem}.cal-off button{flex:1;padding:.5rem .3rem;border-radius:10px;border:1.5px solid var(--paper-edge,#ccc);font-size:.8rem;color:var(--ink-soft,#666)}.cal-off button.on{border-color:var(--accent-green,#1E5540);color:var(--ink,#222);font-weight:700}'
     /* the home banner: a phone-width card; wide screens keep the slim line in the header row */
-    + '.cal-banner{display:flex;flex-direction:column;gap:.75rem;width:calc(100% - 1.6rem);max-width:36rem;margin:1rem auto 0;padding:1.2rem 1.3rem;border-radius:22px;text-align:left;color:var(--paper,#FAF5EA);background:linear-gradient(135deg,var(--theme,#123528),#1E5540);box-shadow:0 3px 10px rgba(0,0,0,.16);border:0}'
+    + '.cal-banner{display:flex;flex-direction:column;gap:.75rem;width:calc(100% - 1.6rem);max-width:36rem;margin:1rem auto 0;padding:1.2rem 1.3rem;border-radius:22px;text-align:left}'
     + '.cb-row{display:flex;align-items:center;gap:.8rem}.cb-n{font-size:3.2rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.cb-m{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}.cb-m b{font-size:1.12rem}.cb-m small{opacity:.8;font-size:.88rem}'
-    + '.cb-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.35rem;color:#e6c97a;text-align:right;display:block;border-top:1px solid rgba(255,255,255,.18);padding-top:.6rem}'
+    + '.cb-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.05rem;color:#fff6dc;text-align:center;display:block;border-top:1px solid rgba(230,201,122,.3);padding-top:.6rem}'
     + '.cb-next{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.98rem}.cb-t{display:flex;align-items:center;gap:.4rem;min-width:0;line-height:1.3}.cb-c{flex:none;width:2rem;height:2rem;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#e6c97a}'
     + '.cb-k{width:.5rem;height:.5rem;border-radius:50%;background:var(--k);flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'
     + '@media (max-width:899px){.cal-strip{display:none}}@media (min-width:900px){.cal-banner{display:none}}'
