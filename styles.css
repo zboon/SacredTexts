@@ -1617,5 +1617,7 @@
   .menu-mark span, .menu-mark .caret{ display:none; }
   .menu-mark, .masthead.compact .menu-mark{ width:2rem; height:2rem; padding:0; justify-content:center; gap:0; }
   .masthead .theme-toggle, .reader-bar .theme-toggle.bar-theme{ display:none; }
+  .masthead:not(.compact) .menu-mark{ right:.9rem; }
+  .masthead:not(.compact) .session-mark{ right:3.55rem; }
   .masthead.compact{ grid-template-columns:5.6rem minmax(0,1fr) 2.6rem; }
 }
