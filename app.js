@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v416';
+const APP_VERSION = 'v418';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -1917,7 +1917,7 @@ function displayTitle(piece){
    tile's Ottoman-palette color (see TABS above — kept here too since
    homeCards() reads desc, which TABS doesn't carry). 'more' is an open
    placeholder tile, not a real destination yet. Favorites stays reachable
-   via a small header icon (see favMark()) rather than a home tile, so
+   via the header's Menu (see MENU_TOOLS) rather than a home tile, so
    bookmarking isn't lost even though it's off the main menu. */
 const HOME_CARDS = [
   { id:'mawlids',     ar:'الْموالد',                       en:'Mawlid',             theme:'green',   desc:'The mawlid texts and Qasida Burdah — choose a collection to recite from.' },
@@ -2183,12 +2183,9 @@ function themeGlyph(){ return document.documentElement.classList.contains('dark'
 function liveClass(){ return session.role ? ' live' : ''; }
 
 /* Home keeps the large logo header + subhead. */
-/* Favorites is no longer one of the home-page menu tiles, so it needs a
-   way in from the header instead — a list icon, deliberately not the reader's
-   bookmark glyph (see savedListIcon()). */
-/* A different glyph from bookmarkIcon() on purpose: that one is the reader's
-   "save this piece" toggle, this one opens the list of what is saved. Same
-   icon for both left readers unsure which they were pressing. */
+/* The "bookmarks" glyph in the menu: deliberately not bookmarkIcon(), which
+   is the reader's "save this piece" toggle. Same icon for both left readers
+   unsure which they were pressing. */
 function savedListIcon(){
   return `<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none"
     stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -2197,58 +2194,82 @@ function savedListIcon(){
   </svg>`;
 }
 const CARET_SVG = '<svg class="caret" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-function favMark(){
-  return `<button class="fav-mark" onclick="toggleFavMenu(event)" aria-haspopup="true" aria-expanded="false" aria-label="My bookmarks">${savedListIcon()}<span>Bookmarks</span>${CARET_SVG}</button>`;
+const MENU_ICON_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+const LIVE_ICON_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
+const CAL_ICON_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3.5v3M16 3.5v3"></path></svg>';
+
+/* The header's one drop-down menu. It holds the tools (live session,
+   bookmarks, calendar) and, on every page but home, the major sections —
+   home already shows those as tiles. To add a menu option later, add an
+   entry here: { label, ar, icon (svg), run (inline-handler string), note()
+   (optional small text on the right), on() (optional: is it lit?) }. */
+const MENU_TOOLS = [
+  { label:'Live session', ar:'الْجَلْسَة الْمُبَاشِرَة', icon:LIVE_ICON_SVG, run:"selectTab('session')",
+    note:() => session.role ? (session.role === 'leader' ? 'Leading' : 'Following') : '', on:() => !!session.role },
+  { label:'Bookmarks', ar:'الْمُفَضَّلَة', icon:null, run:"selectTab('favs')",
+    note:() => state.favs.length ? String(state.favs.length) : '', on:() => state.tab === 'favs' },
+  { label:'Calendar', ar:'التَّقْوِيم', icon:CAL_ICON_SVG, run:"openCalendar()", show:() => typeof openCalendar === 'function',
+    on:() => state.tab === 'calendar' },
+];
+/* The glyph for "bookmarks" differs from the reader's own bookmark toggle on
+   purpose (see savedListIcon()). */
+function menuMark(){
+  return `<button class="menu-mark${liveClass()}" onclick="toggleMenu(event)" aria-haspopup="true" aria-expanded="false" aria-label="Menu">${MENU_ICON_SVG}<span>Menu</span>${CARET_SVG}</button>`;
 }
-/* The drop-down under the Bookmarks pill: the saved pieces, one tap to open,
-   and a way through to the full list. It lives on <body>, not in the header,
-   because the header is rebuilt on every navigation. */
-function closeFavMenu(){
-  const m = document.getElementById('fav-menu');
+function closeMenu(){
+  const m = document.getElementById('menu-panel');
   if(m) m.remove();
-  document.querySelectorAll('.fav-mark[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  document.querySelectorAll('.menu-mark[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
 }
-function toggleFavMenu(ev){
+function toggleMenu(ev){
   const btn = ev.currentTarget;
-  if(document.getElementById('fav-menu')){ closeFavMenu(); return; }
-  const items = favItems();
-  const rows = items.map(({kind, idx, piece}) => `
-      <button class="fav-row" role="menuitem" onclick="closeFavMenu();${openFnOf(kind)}(${idx})">
-        <span class="fav-row-en">${displayTitle(piece)}</span>
-        <span class="fav-row-ar"${piece.latin ? '' : ''}>${piece.latin ? '' : piece.titleArabic}</span>
-      </button>`).join('');
+  if(document.getElementById('menu-panel')){ closeMenu(); return; }
+  const onHome = state.tab === 'home';
+  const sections = onHome ? '' : `
+    <div class="menu-head">Sections</div>
+    ${TABS.filter(t => t.id !== 'more').map(t => {
+      const inner = `<span class="menu-dot" style="background:var(--${t.theme}, var(--gold))"></span>
+        <span class="menu-en">${t.label}${t.href ? ' ↗' : ''}</span><span class="menu-ar">${t.ar}</span>`;
+      return t.href
+        ? `<a class="menu-row" role="menuitem" href="${t.href}" target="_blank" rel="noopener noreferrer" onclick="closeMenu()">${inner}</a>`
+        : `<button class="menu-row${tabIsActive(t.id) ? ' active' : ''}" role="menuitem" onclick="closeMenu();selectTab('${t.id}')">${inner}</button>`;
+    }).join('')}
+    <div class="menu-sep"></div>`;
+  const tools = MENU_TOOLS.filter(t => !t.show || t.show()).map(t => `
+    <button class="menu-row${t.on && t.on() ? ' active' : ''}" role="menuitem" onclick="closeMenu();${t.run}">
+      <span class="menu-ico">${t.icon || savedListIcon()}</span>
+      <span class="menu-en">${t.label}</span>
+      ${t.note && t.note() ? `<span class="menu-note">${t.note()}</span>` : ''}
+    </button>`).join('');
   const m = document.createElement('div');
-  m.id = 'fav-menu'; m.setAttribute('role', 'menu');
-  m.innerHTML = `
-    <div class="fav-menu-head">Your bookmarks</div>
-    ${rows || '<div class="fav-empty">Nothing saved yet. Open any piece and tap the bookmark beside its title.</div>'}
-    <button class="fav-all" role="menuitem" onclick="closeFavMenu();selectTab('favs')">See all bookmarks ›</button>`;
+  m.id = 'menu-panel'; m.setAttribute('role', 'menu');
+  m.innerHTML = `${sections}<div class="menu-head">Tools</div>${tools}`;
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect();
   const w = m.offsetWidth;
   m.style.top = (r.bottom + 6) + 'px';
+  m.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 18) + 'px';
+  /* Open under the button, right-aligned if it would run off the screen. */
   m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
   btn.setAttribute('aria-expanded', 'true');
 }
 document.addEventListener('click', e => {
-  if(!document.getElementById('fav-menu')) return;
-  if(e.target.closest('#fav-menu') || e.target.closest('.fav-mark')) return;
-  closeFavMenu();
+  if(!document.getElementById('menu-panel')) return;
+  if(e.target.closest('#menu-panel') || e.target.closest('.menu-mark')) return;
+  closeMenu();
 });
-document.addEventListener('keydown', e => { if(e.key === 'Escape') closeFavMenu(); });
-window.addEventListener('resize', closeFavMenu);
-window.addEventListener('scroll', closeFavMenu, { passive:true });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
+window.addEventListener('resize', closeMenu);
+window.addEventListener('scroll', closeMenu, { passive:true });
 
 /* The calendar's header icon and home-page line live in calendar.js; these keep the
    page working if that file hasn't loaded. */
-function calMark(){ return typeof calMarkHTML === 'function' ? calMarkHTML() : ''; }
 function calStrip(){ return typeof calendarStripHTML === 'function' ? calendarStripHTML() : ''; }
 
 function bigMasthead(){
   return `<header class="masthead">
       <button class="header-mark" onclick="goHome()" aria-label="Home">${HOME_ICON_SVG}</button>
-      ${favMark()}${calMark()}
-      <button class="session-mark${liveClass()}" onclick="selectTab('session')" aria-label="Live session">Live</button>
+      ${menuMark()}
       <button class="theme-toggle" onclick="toggleTheme()">${themeGlyph()}</button>
       <img class="medallion-mark" src="${MEDALLION_ICON}" width="320" height="328" alt="Sacred Texts">
     </header>`;
@@ -2260,12 +2281,10 @@ function compactMasthead(){
       <div class="mh-left">
         <button class="header-mark" onclick="goHome()" aria-label="Home">${HOME_ICON_SVG}</button>
         <button class="back-mark" onclick="goBack()" aria-label="Back">${BACK_ICON_SVG}</button>
-        ${calMark()}
       </div>
       <img class="bismillah-mark home-link" src="${HEADER_BISMILLAH}" width="640" height="114" alt="${BISMILLAH_ALT}" role="link" tabindex="0" onclick="goHome()" onkeydown="if(event.key==='Enter')goHome()">
       <div class="mh-right">
-        ${favMark()}
-        <button class="session-mark${liveClass()}" onclick="selectTab('session')" aria-label="Live session">Live</button>
+        ${menuMark()}
         <button class="theme-toggle" onclick="toggleTheme()">${themeGlyph()}</button>
       </div>
     </header>`;
@@ -2300,7 +2319,6 @@ function renderIndex(){
   app.innerHTML = `
     <div class="topbar">
     ${onHome ? bigMasthead() : compactMasthead()}
-    ${(onHome || sessionScreen || calendarScreen) ? '' : navBar()}
     </div>
         <main class="index">
       ${(tabHasSearch() && !sessionScreen && !calendarScreen && !onHome) ? searchBox() : ''}

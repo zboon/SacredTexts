@@ -207,21 +207,19 @@
   .masthead.compact .bismillah-mark{ justify-self:center; height:auto; width:min(46vw,12.5rem); max-width:100%; min-width:0; max-height:2.4rem; margin:0; opacity:.98; }
   .masthead.compact .header-mark,
   .masthead.compact .back-mark,
-  .masthead.compact .fav-mark,
+  .masthead.compact .menu-mark,
   .masthead.compact .session-mark,
   .masthead.compact .theme-toggle{ position:static; top:auto; left:auto; right:auto; }
   .home-link{ cursor:pointer; }
-  /* Phones: the bar holds home, back, calendar | bismillah | live, theme. Bookmarks stay one tap away on home. */
+  /* Phones: the bar holds home, back | bismillah | menu, theme. */
   @media (max-width:430px){
-    .masthead.compact{ grid-template-columns:6.5rem minmax(0,1fr) 6.5rem; gap:.3rem; padding-left:.6rem; padding-right:.6rem; }
+    .masthead.compact{ grid-template-columns:5.6rem minmax(0,1fr) 7.6rem; gap:.3rem; padding-left:.6rem; padding-right:.6rem; }
     .masthead.compact .mh-left, .masthead.compact .mh-right{ gap:.25rem; }
-    .masthead.compact .fav-mark{ display:none; }
     .masthead.compact .header-mark, .masthead.compact .back-mark, .masthead.compact .cal-mark, .masthead.compact .theme-toggle{ width:2rem; height:2rem; }
     .masthead.compact .session-mark{ height:2rem; padding:0 .55rem; }
+    .masthead.compact .menu-mark{ height:2rem; padding:0 .55rem 0 .5rem; gap:.3rem; font-size:.9rem; }
     .masthead.compact .bismillah-mark{ width:100%; max-width:12.5rem; }
   }
-  /* Phone home: the calendar sits bottom-left of the green header. */
-  @media (max-width:899px){ .masthead:not(.compact) .cal-mark{ top:auto; bottom:.9rem; left:1rem; } }
   .back-mark{
     width:2.3rem; height:2.3rem; border-radius:50%; border:none; cursor:pointer;
     background:rgba(250,245,234,.14); color:var(--paper);
@@ -308,37 +306,39 @@
   /* Favorites moved off the home grid (it isn't one of the named menu
      sections), so it lives here instead — same treatment as header-mark,
      mirrored on the opposite side. */
-  .fav-mark{
-    position:absolute;top:calc(env(safe-area-inset-top, 0px) + .8rem);left:3.55rem;
+  .menu-mark{
+    position:absolute;top:calc(env(safe-area-inset-top, 0px) + .8rem);right:3.55rem;
     height:2.3rem;padding:0 .8rem 0 .65rem;gap:.4rem;border-radius:1.15rem;border:none;cursor:pointer;
     background:rgba(250,245,234,.14);color:var(--paper);
     display:flex;align-items:center;justify-content:center;
     font-family:'Crimson Pro',serif;font-size:.95rem;font-weight:600;white-space:nowrap;
   }
-  .fav-mark:active{background:rgba(250,245,234,.28)}
-  .fav-mark svg{width:1.15rem;height:1.15rem;display:block}
-  .fav-mark .caret{ width:.7rem; height:.7rem; opacity:.8; margin-left:-.1rem; }
-  /* The pill is wider than the old round button, so the calendar button moves over. */
-  @media (min-width:900px){ .masthead:not(.compact) .cal-mark{ left:12.8rem; } }
-  /* The Bookmarks drop-down. */
-  #fav-menu{
-    position:fixed; z-index:200; width:min(20rem, calc(100vw - 16px)); max-height:60vh; overflow-y:auto;
+  .menu-mark:active{background:rgba(250,245,234,.28)}
+  .menu-mark svg{width:1.15rem;height:1.15rem;display:block}
+  .menu-mark .caret{ width:.7rem; height:.7rem; opacity:.8; margin-left:-.1rem; }
+  /* The header Menu pill and its drop-down. */
+  .menu-mark .caret{ width:.7rem; height:.7rem; opacity:.8; margin-left:-.1rem; }
+  .menu-mark.live{ box-shadow:inset 0 0 0 1.5px var(--gold); }
+  #menu-panel{
+    position:fixed; z-index:200; width:min(21rem, calc(100vw - 16px)); max-height:78vh; overflow-y:auto;
     background:var(--card); color:var(--ink); border:1px solid var(--gold-soft); border-radius:14px;
     box-shadow:0 10px 30px rgba(0,0,0,.28); padding:.35rem;
   }
-  .fav-menu-head{ font-variant:small-caps; letter-spacing:.07em; font-weight:700; color:var(--gold); font-size:.85rem; padding:.45rem .6rem .3rem; }
-  .fav-row{
-    display:flex; justify-content:space-between; align-items:baseline; gap:.8rem; width:100%;
-    background:none; border:0; border-radius:9px; cursor:pointer; text-align:left; color:inherit;
-    padding:.55rem .6rem; font-family:'Crimson Pro',serif; font-size:1.02rem;
+  .menu-head{ font-variant:small-caps; letter-spacing:.07em; font-weight:700; color:var(--gold); font-size:.85rem; padding:.5rem .65rem .25rem; }
+  .menu-sep{ height:1px; background:var(--rule-soft); margin:.3rem .4rem; }
+  .menu-row{
+    display:flex; align-items:center; gap:.65rem; width:100%; box-sizing:border-box;
+    background:none; border:0; border-radius:9px; cursor:pointer; text-align:left; color:inherit; text-decoration:none;
+    padding:.55rem .65rem; font-family:'Crimson Pro',serif; font-size:1.05rem;
   }
-  .fav-row:hover, .fav-row:focus-visible{ background:rgba(184,147,74,.14); }
-  .fav-row-ar{ font-size:1.05rem; opacity:.75; direction:rtl; }
-  .fav-empty{ padding:.6rem; font-size:.95rem; color:var(--ink-soft); line-height:1.45; }
-  .fav-all{
-    display:block; width:100%; margin-top:.2rem; padding:.6rem; border:0; border-top:1px solid var(--rule-soft);
-    background:none; cursor:pointer; text-align:left; color:var(--gold); font-weight:700; font-family:'Crimson Pro',serif; font-size:1rem;
-  }
+  .menu-row:hover, .menu-row:focus-visible{ background:rgba(184,147,74,.14); }
+  .menu-row.active{ background:rgba(184,147,74,.22); font-weight:700; }
+  .menu-dot{ flex:0 0 .7rem; height:.7rem; border-radius:50%; }
+  .menu-ico{ flex:0 0 1.2rem; display:flex; color:var(--gold); }
+  .menu-ico svg{ width:1.2rem; height:1.2rem; }
+  .menu-en{ flex:1; }
+  .menu-ar{ font-family:'UthmanicHafs','Amiri',serif; font-size:1rem; opacity:.75; direction:rtl; }
+  .menu-note{ font-size:.85rem; color:var(--gold); font-weight:700; }
 
   /* ---------- top nav bar (sections, left-to-right) ---------- */
   .tabbar{
@@ -1328,20 +1328,20 @@
     }
     html.is-home .masthead .medallion-mark{ display:none; }
     html.is-home .masthead .header-mark,
-    html.is-home .masthead .fav-mark,
+    html.is-home .masthead .menu-mark,
     html.is-home .masthead .cal-mark,
     html.is-home .masthead .session-mark,
     html.is-home .masthead .theme-toggle{
       background:rgba(38,40,31,.08); color:var(--ink);
     }
     html.is-home .masthead .header-mark:active,
-    html.is-home .masthead .fav-mark:active,
+    html.is-home .masthead .menu-mark:active,
     html.is-home .masthead .cal-mark:active,
     html.is-home .masthead .session-mark:active,
     html.is-home .masthead .theme-toggle:active{ background:rgba(38,40,31,.18); }
     html.is-home .masthead .session-mark.live{ background:var(--gold); color:var(--theme-deep); }
     html.dark.is-home .masthead .header-mark,
-    html.dark.is-home .masthead .fav-mark,
+    html.dark.is-home .masthead .menu-mark,
     html.dark.is-home .masthead .cal-mark,
     html.dark.is-home .masthead .session-mark,
     html.dark.is-home .masthead .theme-toggle{ background:rgba(236,231,214,.12); }
