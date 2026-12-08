@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v418';
+const APP_VERSION = 'v421';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -2196,7 +2196,6 @@ function savedListIcon(){
 const CARET_SVG = '<svg class="caret" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const MENU_ICON_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const LIVE_ICON_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>';
-const CAL_ICON_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"></rect><path d="M3.5 10h17M8 3.5v3M16 3.5v3"></path></svg>';
 
 /* The header's one drop-down menu. It holds the tools (live session,
    bookmarks, calendar) and, on every page but home, the major sections —
@@ -2208,8 +2207,6 @@ const MENU_TOOLS = [
     note:() => session.role ? (session.role === 'leader' ? 'Leading' : 'Following') : '', on:() => !!session.role },
   { label:'Bookmarks', ar:'الْمُفَضَّلَة', icon:null, run:"selectTab('favs')",
     note:() => state.favs.length ? String(state.favs.length) : '', on:() => state.tab === 'favs' },
-  { label:'Calendar', ar:'التَّقْوِيم', icon:CAL_ICON_SVG, run:"openCalendar()", show:() => typeof openCalendar === 'function',
-    on:() => state.tab === 'calendar' },
 ];
 /* The glyph for "bookmarks" differs from the reader's own bookmark toggle on
    purpose (see savedListIcon()). */
@@ -2224,7 +2221,8 @@ function closeMenu(){
 function toggleMenu(ev){
   const btn = ev.currentTarget;
   if(document.getElementById('menu-panel')){ closeMenu(); return; }
-  const onHome = state.tab === 'home';
+  /* Home shows the sections as tiles; a reader opened from home still gets them. */
+  const onHome = state.tab === 'home' && !document.querySelector('.reader-bar');
   const sections = onHome ? '' : `
     <div class="menu-head">Sections</div>
     ${TABS.filter(t => t.id !== 'more').map(t => {
@@ -4070,7 +4068,7 @@ function readerHTML(q, backOnclick, kind, idx){
       <div class="rside"><button class="back" onclick="${backOnclick}">‹ Back</button></div>
       <img class="reader-bismillah home-link" src="${HEADER_BISMILLAH}" width="640" height="114" role="link" onclick="goHome()"
            alt="\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0647\u0650 \u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650">
-      <div class="rside end"><button class="theme-toggle bar-theme" onclick="toggleTheme()" aria-label="Day or night">${themeGlyph()}</button>${(hasPages && !empty) ? `<button class="view-swap" onclick="setPageView(${!pageView},${controlsTarget})" aria-label="Switch to ${pageView?'Study':'Book'} Version">${SWAP_ICON_SVG}<span>${pageView?'Study':'Book'}</span></button>` : ''}<button class="fav-btn ${fav?'on':''}" onclick="toggleFav(${controlsTarget})"
+      <div class="rside end">${menuMark()}<button class="theme-toggle bar-theme" onclick="toggleTheme()" aria-label="Day or night">${themeGlyph()}</button>${(hasPages && !empty) ? `<button class="view-swap" onclick="setPageView(${!pageView},${controlsTarget})" aria-label="Switch to ${pageView?'Study':'Book'} Version">${SWAP_ICON_SVG}<span>${pageView?'Study':'Book'}</span></button>` : ''}<button class="fav-btn ${fav?'on':''}" onclick="toggleFav(${controlsTarget})"
               aria-label="${fav?'Remove bookmark':'Bookmark this'}">${bookmarkIcon(fav)}</button></div>
     </div>
     <div class="piece-head">

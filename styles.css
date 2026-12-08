@@ -1578,6 +1578,18 @@
     width:2rem; height:2rem; margin-right:.3rem; flex:0 0 auto;
   }
   .reader-bar .theme-toggle.bar-theme svg{ width:1.1rem; height:1.1rem; }
+  /* The Menu pill rides in the reader bar too; static like the theme toggle. */
+  .reader-bar .menu-mark{ position:static; top:auto; right:auto; height:2rem; padding:0 .55rem 0 .5rem; gap:.3rem; font-size:.9rem; margin-right:.3rem; flex:0 0 auto; }
+  /* On a phone the bar is too narrow for a labelled pill beside Back, the
+     bismillah, the theme toggle and the bookmark: the Menu goes icon-only
+     (its aria-label stays) and the sides stop claiming equal widths, so the
+     calligraphy shrinks instead of sliding under the buttons. */
+  @media (max-width:480px){
+    .reader-bar .menu-mark span, .reader-bar .menu-mark .caret{ display:none; }
+    .reader-bar .menu-mark{ width:2rem; padding:0; justify-content:center; }
+    .reader-bar .rside{ flex:0 0 auto; }
+    .reader-bar .reader-bismillah{ flex:0 1 auto; width:min(130px, 100%); min-width:0; margin:0 auto; }
+  }
   .hide{display:none}
 
   .home-feedback{ text-align:center; padding:.5rem 1rem 1.2rem; }
