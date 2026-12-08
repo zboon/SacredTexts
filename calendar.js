@@ -166,8 +166,24 @@
     st.first = first; st.y = h.y; st.m = h.m; st.len = monthLen(first);
   }
   function today(){ var t = new Date(); return noon(t.getFullYear(), t.getMonth(), t.getDate()); }
+  /* The Islamic day begins at sunset. With a location set, once the sun has set there the "Islamic today"
+     is the next civil day; without one it is the plain date. The Gregorian labels keep using today(). */
+  function itoday(){
+    var t = today();
+    try {
+      if(LOC && typeof LOC.lat === 'number'){
+        var p = {}, now = new Date();
+        new Intl.DateTimeFormat('en-CA', { timeZone:LOC.tz || undefined, year:'numeric', month:'numeric', day:'numeric' }).formatToParts(now).forEach(function(x){ p[x.type] = +x.value; });
+        var ss = sunsetJD(p.year, p.month, p.day, LOC.lat, LOC.lon);
+        if(ss && now.getTime() / 86400000 + 2440587.5 >= ss) return addDays(noon(p.year, p.month - 1, p.day), 1);
+        return noon(p.year, p.month - 1, p.day);
+      }
+    } catch(e){}
+    return t;
+  }
+  function afterSunset(){ var a = today(), b = itoday(); return !sameDay(a, b) && !!LOC; }
   function init(){
-    var t = today(), h = hijriOf(t);
+    var t = itoday(), h = hijriOf(t);
     st = { filt:{ urs:true, birth:true, occasion:true, history:true }, sel:h.d - 1, list:[], view:'today', vy:h.y, setOpen:false, cityQ:'', cityList:[], locMsg:'', md:null, moonTimer:null };
     setMonthFrom(addDays(t, -(h.d - 1)));
   }
@@ -191,7 +207,7 @@
   }
   function monthBody(){
     st.list = [];
-    var t = today(), th = hijriOf(t);
+    var t = itoday(), th = hijriOf(t);
     var last = addDays(st.first, st.len - 1);
     var span = (st.first.getMonth() === last.getMonth() ? GMON_LONG[st.first.getMonth()] : GMON[st.first.getMonth()] + ' – ' + GMON[last.getMonth()])
       + ' ' + (st.first.getFullYear() === last.getFullYear() ? last.getFullYear() : st.first.getFullYear() + ' – ' + last.getFullYear());
@@ -447,7 +463,7 @@
   var ALL = { urs:true, birth:true, occasion:true, history:true };
   /* The next dates after today, soonest first (scans up to a year and a bit ahead). */
   function upcoming(limit){
-    var t = today(), out = [];
+    var t = itoday(), out = [];
     for(var i = 1; i <= 400 && out.length < limit; i++){
       var g = addDays(t, i), h = hijriOf(g);
       eventsOn(h, g, ALL).forEach(function(e){ if(out.length < limit) out.push({ e:e, g:g, h:h, n:i }); });
@@ -523,21 +539,21 @@
   }
   function todayBody(){
     st.list = [];
-    var t = today(), h = hijriOf(t), m = moonInfo(new Date());
+    var t = itoday(), h = hijriOf(t), m = moonInfo(new Date());
     var evNow = eventsOn(h, t, ALL);
     var out = '<section class="cal-sky"><div class="sk-top"><span class="sk-med"><b>' + h.d + '</b></span>'
-      + '<span class="sk-txt"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(WD_LONG[t.getDay()] + ' ' + gText(t)) + '</small></span>'
+      + '<span class="sk-txt"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(WD_LONG[today().getDay()] + ' ' + gText(today())) + '</small></span>'
       + '<span class="sk-moon">' + moonSVG(78, m.p) + '</span></div>'
       + (arDate(t) ? '<div class="sk-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</div>' : '')
       + '<div class="sk-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span class="sk-link" role="button" tabindex="0" onclick="calMoon()">Follow the moon ›</span></div>'
-      + '<div class="sk-sub">' + esc(nextMonthLine(t, h)) + ' · ' + esc(methodName(METHOD)) + '</div></section>';
+      + '<div class="sk-sub">' + esc(nextMonthLine(t, h)) + ' · ' + esc(methodName(METHOD)) + (afterSunset() ? ' · new day from sunset' : '') + '</div></section>';
     if(evNow.length) out += '<section class="cal-sec"><h2>Today</h2>' + evNow.map(function(e){ return eventRow(e, h, t); }).join('') + '</section>';
     var up = upcoming(6);
     out += '<section class="cal-sec"><h2>Ahead</h2>' + (up.length ? '<div class="cl-list">' + up.map(upRow).join('') + '</div>' : '<p class="cal-none">Nothing recorded in the coming year.</p>') + '</section>';
     return out;
   }
   function monthFirstFor(y, m){
-    var t = today(), th = hijriOf(t), first = addDays(t, -(th.d - 1)), steps = (y * 12 + m) - (th.y * 12 + th.m);
+    var t = itoday(), th = hijriOf(t), first = addDays(t, -(th.d - 1)), steps = (y * 12 + m) - (th.y * 12 + th.m);
     for(var i = 0; i < Math.abs(steps); i++){
       if(steps > 0) first = addDays(first, monthLen(first));
       else { var pv = addDays(first, -1); first = addDays(pv, -(hijriOf(pv).d - 1)); }
@@ -545,7 +561,7 @@
     return first;
   }
   function yearBody(){
-    var t = today(), th = hijriOf(t), y = st.vy, counts = {};
+    var t = itoday(), th = hijriOf(t), y = st.vy, counts = {};
     events().forEach(function(e){ if(e.dt.h && ALL[e.kind]){ counts[e.dt.h.m] = counts[e.dt.h.m] || {}; counts[e.dt.h.m][e.kind] = (counts[e.dt.h.m][e.kind] || 0) + 1; } });
     var f = monthFirstFor(y, 1), cards = '';
     for(var m = 1; m <= 12; m++){
@@ -609,23 +625,23 @@
   };
   window.openCalendar = function(){ st = null; selectTab('calendar'); };
   function bannerHTML(){
-    var t = today(), h = hijriOf(t), m = moonInfo(new Date()), evNow = eventsOn(h, t, ALL), up = upcoming(1)[0], line;
+    var t = itoday(), h = hijriOf(t), m = moonInfo(new Date()), evNow = eventsOn(h, t, ALL), up = upcoming(1)[0], line;
     if(evNow.length) line = '<span class="cb-k k-' + evNow[0].kind + '"></span>Today · ' + esc(evTitle(evNow[0])) + (evNow.length > 1 ? ' +' + (evNow.length - 1) : '');
     else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
     else line = esc(nextMonthLine(t, h));
-    return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
-      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '</b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(t)) + ' · ' + esc(m.name) + '</small></span>' + moonSVG(54, m.p) + '</span>'
+    return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(today())) + '">'
+      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '</b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(today())) + ' · ' + esc(m.name) + '</small></span>' + moonSVG(54, m.p) + '</span>'
       + (arDate(t) ? '<span class="cb-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</span>' : '')
       + '<span class="cb-next"><span class="cb-t">' + line + '</span><span class="cb-c">›</span></span></button>';
   }
   window.calendarStripHTML = function(){
     try {
       var banner = bannerHTML();
-      var t = today(), h = hijriOf(t), evNow = eventsOn(h, t, ALL), up = upcoming(1)[0], line;
+      var t = itoday(), h = hijriOf(t), evNow = eventsOn(h, t, ALL), up = upcoming(1)[0], line;
       if(evNow.length) line = '<i class="k-' + evNow[0].kind + '"></i>Today · ' + esc(evTitle(evNow[0])) + (evNow.length > 1 ? ' +' + (evNow.length - 1) : '');
       else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
       else line = esc(nextMonthLine(t, h));
-      return banner + '<button type="button" class="cal-strip" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(t)) + '">'
+      return banner + '<button type="button" class="cal-strip" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(today())) + '">'
         + '<span class="cs-d"><b>' + h.d + '</b> ' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</span><span class="cs-ev">' + line + '</span><span class="cs-c">›</span></button>';
     } catch(e){ return ''; }
   };
@@ -635,14 +651,14 @@
   window.calNav = function(dir){
     if(dir > 0) setMonthFrom(addDays(st.first, st.len));
     else { var p = addDays(st.first, -1); setMonthFrom(addDays(p, -(hijriOf(p).d - 1))); }
-    var t = today(), th = hijriOf(t);
+    var t = itoday(), th = hijriOf(t);
     st.sel = (st.y === th.y && st.m === th.m) ? th.d - 1 : 0;
     render();
   };
-  window.calToday = function(){ var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; render(); };
+  window.calToday = function(){ var t = itoday(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; render(); };
   window.calView = function(v){
     moonStop();
-    if(v === 'today'){ var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; }
+    if(v === 'today'){ var t = itoday(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; }
     if(v === 'year') st.vy = st.y;
     st.view = v; render();
   };
@@ -650,7 +666,7 @@
   window.calMoonStep = function(n){ st.md = addDays(st.md, n); moonRefresh(); };
   window.calYear = function(n){ st.vy += n; render(); };
   window.calGoMonth = function(y, m){
-    var f = monthFirstFor(y, m), t = today(), th = hijriOf(t);
+    var f = monthFirstFor(y, m), t = itoday(), th = hijriOf(t);
     setMonthFrom(f); st.sel = (y === th.y && m === th.m) ? th.d - 1 : 0; st.view = 'month'; render();
   };
   window.calSetOpen = function(){ st.setOpen = !st.setOpen; render(); };
@@ -671,11 +687,11 @@
     var m = METHODS.filter(function(x){ return x.id === id; })[0];
     if(!m || (m.loc && !LOC)) return;
     METHOD = id; try { localStorage.setItem(METHOD_KEY, id); } catch(e){}
-    var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; st.vy = h.y; render();
+    var t = itoday(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; st.vy = h.y; render();
   };
   window.calOffset = function(n){
     OFFSET = n; try { localStorage.setItem(OFF_KEY, String(n)); } catch(e){}
-    var t = today(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; st.vy = h.y; render();
+    var t = itoday(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; st.vy = h.y; render();
   };
   window.calPick = function(i){ st.sel = i; render(); };
   window.calFilter = function(k){ st.filt[k] = !st.filt[k]; render(); };
