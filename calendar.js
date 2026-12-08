@@ -191,15 +191,51 @@
     return h;
   }
   /* ---- moon ---- */
-  var SYN = 29.530588853;
-  function moonInfo(date){
-    var jd = date.getTime() / 86400000 + 2440587.5;
-    var age = (((jd - 2451550.1) % SYN) + SYN) % SYN, p = age / SYN;
-    var lit = Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100);
-    var name = age < 1.85 ? 'New moon' : age < 5.54 ? 'Waxing crescent' : age < 9.23 ? 'First quarter' : age < 12.92 ? 'Waxing gibbous'
-      : age < 16.61 ? 'Full moon' : age < 20.3 ? 'Waning gibbous' : age < 23.99 ? 'Last quarter' : age < 27.68 ? 'Waning crescent' : 'New moon';
-    return { p:p, lit:lit, name:name };
+  /* ASTRO-START
+     The moon's phase from its real position (the series in Meeus, "Astronomical Algorithms", ch. 47-48,
+     trimmed to the terms that matter): the angle between the sun and the moon along the ecliptic gives
+     the phase, and the standard phase-angle formula gives the lit fraction. Good to a fraction of a percent. */
+  var LUNAR = [[0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+    [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],[4,0,-1,0,10675],
+    [0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],[2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],[2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],
+    [0,1,-2,0,-2689],[2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],[0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],
+    [2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],[2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],[2,1,-2,0,691],[2,-1,0,-2,596],
+    [4,0,1,0,549],[0,0,4,0,537],[4,-1,0,0,520],[1,0,-2,0,-487],[2,1,0,-2,-399],[0,0,2,-2,-381],[1,1,1,0,351],[3,0,-2,0,-340],[4,0,-3,0,330],[2,-1,2,0,327],
+    [0,2,1,0,-323],[1,1,-1,0,299],[2,0,3,0,294]];
+  function rad(x){ return x * Math.PI / 180; }
+  function norm360(x){ return ((x % 360) + 360) % 360; }
+  function moonAngles(jd){
+    var T = (jd + 69 / 86400 - 2451545) / 36525;
+    var Lm = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T,
+        D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T * T,
+        M = 357.5291092 + 35999.0502909 * T - 0.0001536 * T * T,
+        Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T * T,
+        F = 93.2720950 + 483202.0175233 * T - 0.0036539 * T * T,
+        E = 1 - 0.002516 * T - 0.0000074 * T * T,
+        A1 = 119.75 + 131.849 * T, A2 = 53.09 + 479264.290 * T;
+    var sl = 0;
+    LUNAR.forEach(function(t){
+      var ef = Math.abs(t[1]) === 1 ? E : (Math.abs(t[1]) === 2 ? E * E : 1);
+      sl += t[4] * ef * Math.sin(rad(t[0] * D + t[1] * M + t[2] * Mp + t[3] * F));
+    });
+    sl += 3958 * Math.sin(rad(A1)) + 1962 * Math.sin(rad(Lm - F)) + 318 * Math.sin(rad(A2));
+    var moonLon = Lm + sl / 1e6;
+    var L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T, Ms = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+    var C = (1.914602 - 0.004817 * T) * Math.sin(rad(Ms)) + (0.019993 - 0.000101 * T) * Math.sin(rad(2 * Ms)) + 0.000289 * Math.sin(rad(3 * Ms));
+    var elong = norm360(moonLon - (L0 + C));
+    var inc = 180 - D - 6.289 * Math.sin(rad(Mp)) + 2.100 * Math.sin(rad(M)) - 1.274 * Math.sin(rad(2 * D - Mp)) - 0.658 * Math.sin(rad(2 * D))
+      - 0.214 * Math.sin(rad(2 * Mp)) - 0.110 * Math.sin(rad(D));
+    return { elong:elong, lit:(1 + Math.cos(rad(inc))) / 2 };
   }
+  function phaseName(e){
+    return (e < 6.5 || e > 353.5) ? 'New moon' : e < 84 ? 'Waxing crescent' : e < 96 ? 'First quarter' : e < 174 ? 'Waxing gibbous'
+      : e < 186 ? 'Full moon' : e < 264 ? 'Waning gibbous' : e < 276 ? 'Last quarter' : 'Waning crescent';
+  }
+  function moonInfo(date){
+    var a = moonAngles(date.getTime() / 86400000 + 2440587.5);
+    return { p:a.elong / 360, lit:Math.round(a.lit * 100), name:phaseName(a.elong) };
+  }
+  /* ASTRO-END */
   /* A phase as a picture: the lit part is an arc and an ellipse (seen from the northern hemisphere);
      with an id it also gets faint craters so the large moon does not look flat. */
   var CRATERS = [[14,15,5],[26,11,3.4],[29,25,6],[15,29,4.2],[22,20,3],[10,24,2.6],[32,17,2.4],[21,33,2.8]];
@@ -238,58 +274,34 @@
     return MONTHS[h.m % 12][0] + ' ' + inDays(left);
   }
 
-  /* ---- the moon-phase view ---- */
-  var KEYN = ['New moon', 'First quarter', 'Full moon', 'Last quarter'];
-  function keyMoment(k){ return new Date((2451550.1 + k * SYN / 4 - 2440587.5) * 86400000); }
-  function keyAround(date){
-    var end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59);
-    var k = Math.floor(((end.getTime() / 86400000 + 2440587.5) - 2451550.1) / (SYN / 4));
-    return { cur:{ k:k, at:keyMoment(k) }, next:{ k:k + 1, at:keyMoment(k + 1) } };
-  }
-  function keyName(k){ return KEYN[((k % 4) + 4) % 4]; }
+  /* ---- the moon screen: one big moon for the chosen day ---- */
   function evening(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18); }
   function sameDay(a, b){ return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
-  function keyCard(label, key, cls){
-    var d = noon(key.at.getFullYear(), key.at.getMonth(), key.at.getDate()), h = hijriOf(d);
-    return '<div class="cm-card' + (cls ? ' ' + cls : '') + '">' + (label ? '<span class="cm-tag">' + label + '</span>' : '')
-      + moonSVG(64, (((key.k % 4) + 4) % 4) / 4) + '<b>' + keyName(key.k) + '</b><small>' + esc(sdate(d)) + '</small><small>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + '</small></div>';
-  }
   function moonHTML(){
-    var d = st.md, h = hijriOf(d), m = moonInfo(evening(d)), first = addDays(d, -(h.d - 1)), len = monthLen(first), last = addDays(first, len - 1);
-    var keys = {}, k0 = keyAround(first).cur.k;
-    for(var k = k0; k <= k0 + 6; k++){ var km = keyMoment(k); keys[km.getFullYear() + '-' + km.getMonth() + '-' + km.getDate()] = true; }
-    var ticks = '', strip = '', mx = 0, my = 0;
-    for(var i = 0; i < len; i++){
-      var g = addDays(first, i), mi = moonInfo(evening(g)), sel = (i === h.d - 1), key = keys[g.getFullYear() + '-' + g.getMonth() + '-' + g.getDate()];
-      var th = Math.PI * (1 - i / (len - 1)), x = 160 + 135 * Math.cos(th), y = 172 - 140 * Math.sin(th);
-      if(sel){ mx = x; my = y; }
-      ticks += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (key ? 4 : 2.4) + '" fill="' + (key ? '#e6c97a' : 'rgba(236,229,201,' + (0.25 + mi.lit / 140).toFixed(2) + ')') + '"/>'
-        + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="10" fill="transparent" onclick="calMoonPick(' + i + ')"/>';
-      strip += '<button type="button" class="cm-cell' + (sel ? ' sel' : '') + (key ? ' key' : '') + '" onclick="calMoonPick(' + i + ')">' + moonSVG(38, mi.p) + '<b>' + (i + 1) + '</b><small>' + g.getDate() + ' ' + GMON[g.getMonth()] + '</small></button>';
-    }
-    var ka = keyAround(d);
+    var d = st.md, h = hijriOf(d), m = moonInfo(evening(d)), isToday = sameDay(d, today());
     return '<h2 class="cm-h">Follow the moon</h2>'
-      + '<div class="cm-sky"><div class="cm-arch"><svg viewBox="0 0 320 200" aria-hidden="true">'
-      + '<path d="M25 172 A135 140 0 0 1 295 172" fill="none" stroke="rgba(230,201,122,.45)" stroke-width="1.2" stroke-dasharray="3 5"/>'
-      + '<line x1="10" y1="172" x2="310" y2="172" stroke="rgba(230,201,122,.35)" stroke-width="1"/>' + ticks + '</svg>'
-      + '<span class="cm-mark" style="left:' + (mx / 320 * 100).toFixed(2) + '%;top:' + (my / 200 * 100).toFixed(2) + '%">' + moonSVG(86, m.p, 'big') + '</span>'
-      + '<span class="cm-end l">' + first.getDate() + ' ' + GMON[first.getMonth()] + '</span><span class="cm-end r">' + last.getDate() + ' ' + GMON[last.getMonth()] + '</span></div>'
+      + '<div class="cm-sky"><span class="cm-big">' + moonSVG(230, m.p, 'big') + '</span>'
       + '<div class="cm-date"><b>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(d)) + ' · ' + esc(m.name) + ' · ' + m.lit + '% lit</small></div>'
-      + '<div class="cm-ctl"><button type="button" onclick="calMoonStep(-1)" aria-label="Back a day">‹</button><button type="button" class="pl" onclick="calMoonPlay()" aria-label="' + (st.moonTimer ? 'Pause' : 'Play the month') + '">' + (st.moonTimer ? '❚❚' : '▶') + '</button><button type="button" onclick="calMoonStep(1)" aria-label="Forward a day">›</button></div></div>'
-      + '<p class="cal-none cm-note">Shown at about 6 pm each day. Gold marks the quarters, the full moon and the new moon.</p>'
-      + '<div class="cm-strip">' + strip + '</div>'
-      + '<div class="cm-cards">' + keyCard('Latest phase', ka.cur, 'now') + keyCard('Next phase', ka.next, '') + '</div>'
-      + '<p class="cal-foot">Phases follow the average lunar cycle, so they can differ a little from an almanac. The Islamic month itself begins with the sighting of the new crescent.</p>';
+      + '<div class="cm-ctl"><button type="button" onclick="calMoonStep(-1)" aria-label="The day before">‹</button><button type="button" onclick="calMoonStep(1)" aria-label="The next day">›</button></div>'
+      + '<small class="cm-hint">Swipe left or right to change the day</small>'
+      + (isToday ? '' : '<button type="button" class="cal-link cm-reset" onclick="calMoon()">Back to today</button>') + '</div>'
+      + '<p class="cal-none cm-note">The moon is shown as at about 6 pm. The Islamic month itself begins with the sighting of the new crescent, which can differ from the astronomical new moon.</p>';
   }
-  function moonBody(){ return '<button type="button" class="cal-link cm-back" onclick="calView(\'today\')">‹ Today</button><div id="cal-moon">' + moonHTML() + '</div>'; }
-  function moonRefresh(){
-    var el = document.getElementById('cal-moon'); if(!el) return false;
-    el.innerHTML = moonHTML();
-    var sp = el.querySelector('.cm-strip'), c = sp && sp.querySelector('.sel');
-    if(c) sp.scrollLeft = c.offsetLeft - sp.clientWidth / 2 + c.clientWidth / 2;
-    return true;
-  }
-  function moonStop(){ if(st && st.moonTimer){ clearInterval(st.moonTimer); st.moonTimer = null; } }
+  function moonBody(){ return '<button type="button" class="cal-link cm-back" onclick="calView(\'today\')">‹ Today</button><div id="cal-moon" ontouchstart="calMoonTS(event)" ontouchend="calMoonTE(event)">' + moonHTML() + '</div>'; }
+  function moonRefresh(){ var el = document.getElementById('cal-moon'); if(!el) return false; el.innerHTML = moonHTML(); return true; }
+  function moonStop(){}
+  var swipeX = null;
+  window.calMoonTS = function(e){ swipeX = e.touches && e.touches[0] ? e.touches[0].clientX : null; };
+  window.calMoonTE = function(e){
+    if(swipeX === null || !e.changedTouches || !e.changedTouches[0]) return;
+    var dx = e.changedTouches[0].clientX - swipeX; swipeX = null;
+    if(Math.abs(dx) > 40) window.calMoonStep(dx < 0 ? 1 : -1);
+  };
+  document.addEventListener('keydown', function(e){
+    if(st && st.view === 'moon' && document.getElementById('cal-moon')){
+      if(e.key === 'ArrowLeft') window.calMoonStep(-1); else if(e.key === 'ArrowRight') window.calMoonStep(1);
+    }
+  });
 
   /* ---- Today / Month / Year ---- */
   function tabs(){
@@ -400,17 +412,6 @@
   };
   window.calMoon = function(){ st.md = today(); st.view = 'moon'; render(); moonRefresh(); window.scrollTo(0, 0); };
   window.calMoonStep = function(n){ st.md = addDays(st.md, n); moonRefresh(); };
-  window.calMoonPick = function(i){ var h = hijriOf(st.md); st.md = addDays(addDays(st.md, -(h.d - 1)), i); moonRefresh(); };
-  window.calMoonPlay = function(){
-    if(st.moonTimer){ moonStop(); moonRefresh(); return; }
-    st.moonTimer = setInterval(function(){
-      if(!document.getElementById('cal-moon')){ moonStop(); return; }
-      var h = hijriOf(st.md), first = addDays(st.md, -(h.d - 1)), len = monthLen(first);
-      st.md = h.d >= len ? first : addDays(st.md, 1);
-      moonRefresh();
-    }, 500);
-    moonRefresh();
-  };
   window.calYear = function(n){ st.vy += n; render(); };
   window.calGoMonth = function(y, m){
     var f = monthFirstFor(y, m), t = today(), th = hijriOf(t);
@@ -490,7 +491,7 @@
     + '.cm-back{align-self:flex-start;margin-bottom:-.4rem;font-size:.95rem;text-decoration:none}.cm-h{margin:.3rem 0 .2rem;font-size:1.3rem}'
     + '#cal-moon{display:flex;flex-direction:column;gap:.7rem;align-items:center;text-align:center}.cm-big{margin:.3rem 0}.cm-big .cal-moon{filter:drop-shadow(0 6px 18px rgba(0,0,0,.25))}'
     + '.cm-date{display:flex;flex-direction:column;gap:.15rem}.cm-date b{font-size:1.3rem}.cm-date small,.cm-speed{color:var(--ink-soft,#666);font-size:.85rem}'
-    + '.cm-ctl{display:flex;gap:.6rem}.cm-ctl button{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--card,#fff);border:1px solid var(--paper-edge,#ddd);font-size:1.2rem;color:var(--ink,#222)}'
+    + '.cm-ctl{display:none;gap:.6rem}@media (min-width:900px){.cm-ctl{display:flex}.cm-hint{display:none}}.cm-hint{color:rgba(244,239,220,.7);font-size:.8rem}.cm-reset{color:#e6c97a!important}.cm-ctl button{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--card,#fff);border:1px solid var(--paper-edge,#ddd);font-size:1.2rem;color:var(--ink,#222)}'
     + '.cm-grid{display:none}'
     + '.cm-cell{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .1rem;border-radius:12px;color:var(--ink,#222)}.cm-cell.sel{background:color-mix(in srgb,var(--gold,#a47a1f) 22%,var(--card,#fff))}.cm-cell b{font-size:.95rem}.cm-cell.key b{color:var(--gold,#a47a1f)}.cm-cell small{font-size:.62rem;color:var(--ink-soft,#666)}'
     + '.cm-cards{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;width:100%}.cm-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:1rem .6rem;border:1px solid var(--paper-edge,#ddd);border-radius:14px;background:var(--card,#fff)}'
