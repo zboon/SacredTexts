@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v423';
+const APP_VERSION = 'v424';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -2239,7 +2239,11 @@ function toggleMenu(ev){
     </button>`).join('');
   const m = document.createElement('div');
   m.id = 'menu-panel'; m.setAttribute('role', 'menu');
-  m.innerHTML = `${sections}<div class="menu-head">Tools</div>${tools}`;
+  /* On a phone the header's day/night button lives here instead (see .menu-theme in styles.css). */
+  const dark = document.documentElement.classList.contains('dark');
+  const themeRow = `<button class="menu-row menu-theme" role="menuitem" onclick="closeMenu();toggleTheme()">
+      <span class="menu-ico">${dark ? SUN_ICON_SVG : MOON_ICON_SVG}</span><span class="menu-en">${dark ? 'Light mode' : 'Dark mode'}</span></button>`;
+  m.innerHTML = `${sections}<div class="menu-head">Tools</div>${tools}${themeRow}`;
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect();
   const w = m.offsetWidth;

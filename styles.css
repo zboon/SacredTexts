@@ -1609,3 +1609,13 @@
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important}
   }
+
+/* Phones: the Menu is just its three-line icon, and the day/night toggle moves inside it. */
+.menu-theme{ display:none; }
+@media (max-width:480px){
+  .menu-theme{ display:flex; }
+  .menu-mark span, .menu-mark .caret{ display:none; }
+  .menu-mark, .masthead.compact .menu-mark{ width:2rem; height:2rem; padding:0; justify-content:center; gap:0; }
+  .masthead .theme-toggle, .reader-bar .theme-toggle.bar-theme{ display:none; }
+  .masthead.compact{ grid-template-columns:5.6rem minmax(0,1fr) 2.6rem; }
+}
