@@ -466,7 +466,11 @@
     var t = itoday(), out = [];
     for(var i = 1; i <= 400 && out.length < limit; i++){
       var g = addDays(t, i), h = hijriOf(g);
-      eventsOn(h, g, ALL).forEach(function(e){ if(out.length < limit) out.push({ e:e, g:g, h:h, n:i }); });
+      var evs = eventsOn(h, g, ALL);
+      /* The first of every Islamic month is always listed, not only the ones with an occasion of their own. */
+      if(h.d === 1 && !evs.some(function(e){ return e.dt.h && e.dt.h.d === 1; }))
+        evs = evs.concat([{ kind:'occasion', title:'First of ' + MONTHS[h.m - 1][0], ar:MONTHS[h.m - 1][1], dt:{ h:{ m:h.m, d:1 } } }]);
+      evs.forEach(function(e){ if(out.length < limit) out.push({ e:e, g:g, h:h, n:i }); });
     }
     return out;
   }
