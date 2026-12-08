@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v415';
+const APP_VERSION = 'v416';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -2196,9 +2196,48 @@ function savedListIcon(){
     <path d="M14 6h6M14 11h6M4 18h16"/>
   </svg>`;
 }
+const CARET_SVG = '<svg class="caret" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function favMark(){
-  return `<button class="fav-mark" onclick="selectTab('favs')" aria-label="My bookmarks">${savedListIcon()}<span>Bookmarks</span></button>`;
+  return `<button class="fav-mark" onclick="toggleFavMenu(event)" aria-haspopup="true" aria-expanded="false" aria-label="My bookmarks">${savedListIcon()}<span>Bookmarks</span>${CARET_SVG}</button>`;
 }
+/* The drop-down under the Bookmarks pill: the saved pieces, one tap to open,
+   and a way through to the full list. It lives on <body>, not in the header,
+   because the header is rebuilt on every navigation. */
+function closeFavMenu(){
+  const m = document.getElementById('fav-menu');
+  if(m) m.remove();
+  document.querySelectorAll('.fav-mark[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+function toggleFavMenu(ev){
+  const btn = ev.currentTarget;
+  if(document.getElementById('fav-menu')){ closeFavMenu(); return; }
+  const items = favItems();
+  const rows = items.map(({kind, idx, piece}) => `
+      <button class="fav-row" role="menuitem" onclick="closeFavMenu();${openFnOf(kind)}(${idx})">
+        <span class="fav-row-en">${displayTitle(piece)}</span>
+        <span class="fav-row-ar"${piece.latin ? '' : ''}>${piece.latin ? '' : piece.titleArabic}</span>
+      </button>`).join('');
+  const m = document.createElement('div');
+  m.id = 'fav-menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `
+    <div class="fav-menu-head">Your bookmarks</div>
+    ${rows || '<div class="fav-empty">Nothing saved yet. Open any piece and tap the bookmark beside its title.</div>'}
+    <button class="fav-all" role="menuitem" onclick="closeFavMenu();selectTab('favs')">See all bookmarks ›</button>`;
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  const w = m.offsetWidth;
+  m.style.top = (r.bottom + 6) + 'px';
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+}
+document.addEventListener('click', e => {
+  if(!document.getElementById('fav-menu')) return;
+  if(e.target.closest('#fav-menu') || e.target.closest('.fav-mark')) return;
+  closeFavMenu();
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeFavMenu(); });
+window.addEventListener('resize', closeFavMenu);
+window.addEventListener('scroll', closeFavMenu, { passive:true });
 
 /* The calendar's header icon and home-page line live in calendar.js; these keep the
    page working if that file hasn't loaded. */
