@@ -6,5 +6,16 @@
     "day": 1
   },
   "note": "The start of the month depends on the moon being sighted locally.",
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The eve (Night of Allah's Gaze)",
+      "do": [
+        "Fast the eve if able. From ʿAṣr: ghusl, two rakʿas of wuḍūʾ prayer, the daily adab and the Grandshaykh's Duʿāʾ al-Maʾthūr.",
+        "At Maghrib: break the fast, sight the new moon and recite the new-moon duʿāʾ, the Welcoming Ramadan poem and the duʿāʾ for Ramadan. Make the intention to fast the whole month and give charity.",
+        "After ʿIshāʾ: the first Tarāwīḥ (20 rakʿas and 3 of Witr). In its first rakʿa recite Sūrat al-ʿAlaq, the first revelation. After it, Sūrat al-Fatḥ three times and its duʿāʾ."
+      ]
+    }
+  ],
+  "practicesFrom": "SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to Ramadan, the Sultan of Months"
 }

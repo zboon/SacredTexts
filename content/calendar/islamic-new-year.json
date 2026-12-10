@@ -5,5 +5,25 @@
     "month": 1,
     "day": 1
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The eve, the last day of the old year",
+      "do": [
+        "Fast, if able. Fasting the last day of Dhū l-Ḥijja and the first of Muḥarram is said to complete a year of fasting.",
+        "From ʿAṣr: ghusl, then two rakʿas of wuḍūʾ prayer.",
+        "Recite the End of Year duʿāʾ three times, then Sūrat al-Fātiḥa.",
+        "At sunset: sight the new moon and recite the new-moon duʿāʾ, then the Beginning of Year duʿāʾ three times and Fātiḥa.",
+        "Make good intentions for the coming year, and intend to fast the next day."
+      ]
+    },
+    {
+      "when": "The day",
+      "do": [
+        "Fast. Sunnah fasting runs from the 1st to the 10th; if you cannot, fast the 9th and 10th, the 10th and 11th, or at least the 10th.",
+        "Begin the year by making duʿāʾ for yourself, your family and the Ummah, asking for goodness."
+      ]
+    }
+  ],
+  "practicesFrom": "SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to Shahrullah al-Muharram"
 }

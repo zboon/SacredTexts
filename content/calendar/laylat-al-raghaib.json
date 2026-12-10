@@ -1,0 +1,36 @@
+{
+  "titleEnglish": "Laylat al-Raghāʾib",
+  "kind": "occasion",
+  "hijri": {
+    "month": 7,
+    "weekday": 5
+  },
+  "note": "The night of the first Thursday of Rajab, which begins at Thursday's sunset. Shown on the first Friday.",
+  "practices": [
+    {
+      "when": "Between Maghrib and ʿIshāʾ",
+      "do": [
+        "Break the fast, make the intention for seclusion, and pray the 12 rakʿas of Ṣalāt al-Raghāʾib as six sets of two.",
+        "Full version: in each rakʿa, Fātiḥa once, Sūrat al-Qadr three times and Sūrat al-Ikhlāṣ 12 times. Simplified: Fātiḥa once and Ikhlāṣ 11 times.",
+        "After the twelve: 70 ṣalawāt in tashahhud, 70 glorifications in sujūd (Subbūḥun Quddūs, Rabbunā wa Rabbu l-malāʾikati wa r-rūḥ), then duʿāʾ for yourself, your family and the Ummah."
+      ]
+    },
+    {
+      "when": "After ʿIshāʾ",
+      "do": [
+        "The Grandshaykh's Duʿāʾ al-Maʾthūr, which is recited only on the first night.",
+        "Four rakʿas of Ṣalāt al-Tasbīḥ (300 tasbīḥ) and two rakʿas of Ṣalāt al-Shukr.",
+        "100 times \"Subḥāna l-Ḥayyi lladhī lā yamūt\", as Shaykh Nazim and Grandshaykh ʿAbdullah practised.",
+        "Khatam Khwājagān, a Mawlid and ṣalawāt, qurbān and feeding the poor if able, then a night vigil of istighfār and duʿāʾ."
+      ]
+    },
+    {
+      "when": "The day",
+      "do": [
+        "Fast the Thursday and the Friday if able. One intention can cover the Sunnah of Rajab, the Thursday fast and any qaḍāʾ fast."
+      ]
+    }
+  ],
+  "practicesFrom": "naqshbandi.org (Haqqani), Laylat al-Raghāʾib; SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to the Holy Night of Laylatul Raghāʾib",
+  "verses": []
+}

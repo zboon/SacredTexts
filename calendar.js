@@ -110,6 +110,9 @@
     var h = null, g = parseG(src.gregorian);
     if(src.hijri && +src.hijri.month >= 1 && +src.hijri.month <= 12 && +src.hijri.day >= 1 && +src.hijri.day <= 30)
       h = { m:+src.hijri.month, d:+src.hijri.day, y: src.hijri.year ? +src.hijri.year : null };
+    /* "The first <weekday> of the month" (Laylat al-Raghāʾib): a weekday (0 Sunday … 6 Saturday) with no day. */
+    else if(src.hijri && +src.hijri.month >= 1 && +src.hijri.month <= 12 && src.hijri.weekday !== undefined && +src.hijri.weekday >= 0 && +src.hijri.weekday <= 6)
+      h = { m:+src.hijri.month, d:0, wd:+src.hijri.weekday, y:null };
     if(!h && !g) return null;
     return { h:h, g:g, approx:!!src.approx };
   }
@@ -121,7 +124,7 @@
     (typeof CALENDAR_EVENTS !== 'undefined' ? CALENDAR_EVENTS : []).forEach(function(e){
       var dt = normDate(e);
       if(!dt || !KINDS[e.kind]){ console.warn('Calendar: skipped an event with a missing or invalid date or kind:', e && e.titleEnglish); return; }
-      out.push({ kind:e.kind, title:e.titleEnglish, ar:e.titleArabic || '', note:e.note || '', dt:dt, open:null });
+      out.push({ kind:e.kind, title:e.titleEnglish, ar:e.titleArabic || '', note:e.note || '', practices:e.practices || null, from:e.practicesFrom || '', dt:dt, open:null });
     });
     Object.keys(OPEN).forEach(function(k){
       var arr = (typeof arrayOf === 'function') ? arrayOf(k) : null;
@@ -140,7 +143,7 @@
   function eventsOn(h, g, filt){
     return events().filter(function(e){
       if(filt && !filt[e.kind]) return false;
-      return e.dt.h ? (e.dt.h.m === h.m && e.dt.h.d === h.d) : (e.dt.g.m === g.getMonth() + 1 && e.dt.g.d === g.getDate());
+      return e.dt.h ? (e.dt.h.wd !== undefined ? (e.dt.h.m === h.m && h.d <= 7 && g.getDay() === e.dt.h.wd) : (e.dt.h.m === h.m && e.dt.h.d === h.d)) : (e.dt.g.m === g.getMonth() + 1 && e.dt.g.d === g.getDate());
     });
   }
   function ago(e, h, g){
@@ -149,7 +152,8 @@
   }
   function eventDate(e){
     var parts = [];
-    if(e.dt.h) parts.push(e.dt.h.d + ' ' + MONTHS[e.dt.h.m - 1][0] + (e.dt.h.y ? ' ' + e.dt.h.y + ' AH' : ''));
+    if(e.dt.h && e.dt.h.wd !== undefined) parts.push('First ' + ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][e.dt.h.wd] + ' of ' + MONTHS[e.dt.h.m - 1][0]);
+    else if(e.dt.h) parts.push(e.dt.h.d + ' ' + MONTHS[e.dt.h.m - 1][0] + (e.dt.h.y ? ' ' + e.dt.h.y + ' AH' : ''));
     if(e.dt.g) parts.push(e.dt.g.d + ' ' + GMON[e.dt.g.m - 1] + ' ' + e.dt.g.y);
     return (e.dt.approx ? 'c. ' : '') + parts.join(' · ');
   }
@@ -195,13 +199,20 @@
     for(var i = 0; i < order.length; i++) for(var j = 0; j < list.length; j++) if(list[j].kind === order[i]) return order[i];
     return list[0].kind;
   }
+  /* What is done on a holy day or night, as a fold-out under its row: a list of "when" headings, each with its steps. */
+  function practicesHTML(e){
+    if(!e.practices || !e.practices.length) return '';
+    return '<details class="cal-prac k-' + e.kind + '"><summary>Practices</summary>' + e.practices.map(function(p){
+      return '<h4>' + esc(p.when) + '</h4><ul>' + (p.do || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+    }).join('') + (e.from ? '<p class="cal-prac-from">' + esc(e.from) + '</p>' : '') + '</details>';
+  }
   function eventRow(e, h, g, key){
     var a = ago(e, h, g);
     var inner = '<span class="cal-pill k-' + e.kind + '">' + KINDS[e.kind] + '</span>'
       + '<span class="cal-ev-t"><b>' + esc(e.title) + '</b>' + (e.ar ? '<span class="cal-ev-ar">' + esc(e.ar) + '</span>' : '')
       + '<small>' + esc(eventDate(e)) + (a ? ' · ' + a + ' ago' : '') + '</small>'
       + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</span>' + (e.open ? '<span class="cal-chev">›</span>' : '');
-    if(!e.open) return '<div class="cal-ev">' + inner + '</div>';
+    if(!e.open) return '<div class="cal-ev-w"><div class="cal-ev">' + inner + '</div>' + practicesHTML(e) + '</div>';
     st.list.push(e);
     return '<button type="button" class="cal-ev" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>';
   }
@@ -539,7 +550,7 @@
   function upRow(u){
     st.list.push(u.e);
     var inner = '<span class="cl-dot k-' + u.e.kind + '"></span><span class="cal-ev-t"><b>' + esc(evTitle(u.e)) + '</b><small>' + u.h.d + ' ' + esc(MONTHS[u.h.m - 1][0]) + ' · ' + esc(sdate(u.g)) + ' · ' + inDays(u.n) + '</small></span>' + (u.e.open ? '<span class="cal-chev">›</span>' : '');
-    return u.e.open ? '<button type="button" class="cl-row" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>' : '<div class="cl-row">' + inner + '</div>';
+    return u.e.open ? '<button type="button" class="cl-row" onclick="calOpen(' + (st.list.length - 1) + ')">' + inner + '</button>' : '<div class="cl-row">' + inner + '</div>' + practicesHTML(u.e);
   }
   function todayBody(){
     st.list = [];
@@ -756,6 +767,7 @@
     + '.sk-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.1rem;color:#fff6dc;text-align:center;padding:.5rem 0;border-top:1px solid rgba(230,201,122,.3);border-bottom:1px solid rgba(230,201,122,.3)}'
     + '.sk-foot{display:flex;justify-content:space-between;gap:.6rem;font-size:.85rem}.sk-link{color:#e6c97a;font-weight:600;cursor:pointer}.sk-sub{font-size:.78rem;opacity:.75;margin-top:-.4rem}'
     + '.cl-list{position:relative;display:flex;flex-direction:column;padding-left:.2rem}.cl-list::before{content:"";position:absolute;left:.78rem;top:.9rem;bottom:.9rem;width:2px;background:linear-gradient(var(--gold,#a47a1f),rgba(164,122,31,.15))}'
+    + '.cal-prac{margin:.1rem 0 .7rem 1.55rem;font-size:.88rem;line-height:1.45}.cal-prac summary{cursor:pointer;color:var(--k);font-weight:700;font-size:.8rem;letter-spacing:.04em;list-style:none;padding:.15rem 0}.cal-prac summary::-webkit-details-marker{display:none}.cal-prac summary::after{content:" ›";display:inline-block;transition:transform .15s}.cal-prac[open] summary::after{transform:rotate(90deg)}.cal-prac h4{margin:.6rem 0 .15rem;font-size:.82rem;font-weight:700;color:var(--ink,#222)}.cal-prac ul{margin:0;padding-left:1.1rem}.cal-prac li{margin:.2rem 0}.cal-prac-from{margin:.6rem 0 0;font-size:.74rem;opacity:.7;font-style:italic}.cal-ev-w .cal-prac{margin-left:.2rem}'
     + '.cl-row{position:relative;display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.65rem .3rem .65rem 0;color:var(--ink,#222)}.cl-dot{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--k);border:3px solid var(--bg,#faf5ea);box-shadow:0 0 0 1.5px var(--k);z-index:1;margin-left:.25rem}'
     + '.cal-years{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.5rem!important}.cal-ym{align-items:center!important;text-align:center!important;padding:.6rem .3rem!important}.cal-ym b{font-size:.85rem}.cal-ym small{font-size:.62rem!important}.ym-n{width:1.5rem;height:1.5rem;border-radius:50%;border:1.5px solid var(--gold,#a47a1f);color:var(--gold,#a47a1f);font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center}.ym-dots{display:flex;gap:.15rem;min-height:.5rem;flex-wrap:wrap;justify-content:center}.ym-dots i{width:.45rem;height:.45rem;border-radius:50%;background:var(--k)}'
     + '.cm-sky{width:100%;border-radius:22px;border:1px solid rgba(230,201,122,.55);background:linear-gradient(170deg,#0b1722,#17314a 70%,#1d4a46);color:#f4efdc;padding:.8rem .8rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.5rem}.cm-arch{position:relative;width:100%;max-width:26rem;aspect-ratio:320/200}.cm-arch>svg{position:absolute;inset:0;width:100%;height:100%}'

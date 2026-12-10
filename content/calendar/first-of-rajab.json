@@ -1,0 +1,30 @@
+{
+  "titleEnglish": "First of Rajab",
+  "kind": "occasion",
+  "hijri": {
+    "month": 7,
+    "day": 1
+  },
+  "note": "Rajab is the month of Allah. The month begins at sunset on the eve.",
+  "practices": [
+    {
+      "when": "The eve (the last day of Jumādā al-Ākhira)",
+      "do": [
+        "Fast, if able. From ʿAṣr: ghusl and two rakʿas of wuḍūʾ prayer.",
+        "Sit on your prayer mat in remorse, and make the intention to enter the holy months seeking forgiveness and closeness to Allah. Recite the ihdā and the Grandshaykh's Duʿāʾ al-Maʾthūr.",
+        "From Maghrib: sight the new moon and recite the new-moon duʿāʾ, then the Prophet's ﷺ duʿāʾ welcoming the month.",
+        "Partial seclusion (khalwa) begins and runs to the 10th of Shaʿbān."
+      ]
+    },
+    {
+      "when": "After ʿIshāʾ, the first night",
+      "do": [
+        "Recite the Saint of Rajab's duʿāʾ three times (the istighfār \"Allāhumma innī astaghfiruka min kulli mā tubtu laka…\" given by Shaykh Nazim and Shaykh Hishām).",
+        "Pray the first ten rakʿas of Ṣalāt Sunnat Rajab.",
+        "Spend the night in istighfār, duʿāʾ and worship. Sayyidinā ʿAlī (ra) stayed awake through the first night of Rajab."
+      ]
+    }
+  ],
+  "practicesFrom": "naqshbandi.org (Haqqani), Rajab; SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to Rajab",
+  "verses": []
+}

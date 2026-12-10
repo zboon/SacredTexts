@@ -175,6 +175,11 @@ One file per event, listed in `calendar/index.json` like any other piece. Copy a
   four-digit year, so `0634-08-22`), or both. If both are given the Hijri date decides the day it
   falls on, since an urs is kept by the Hijri date. Without a `year` the date simply recurs every year.
 - `approx: true` shows the date as "c." when it is not certain.
+- `hijri` may carry `weekday` (0 Sunday … 6 Saturday) instead of `day` for "the first <weekday> of the month"
+  (Laylat al-Raghāʾib is the first Friday of Rajab, whose eve is the Thursday night).
+- `practices` (optional): what is done on that day or night, as `[{ "when": "…", "do": ["…"] }]`, shown as a
+  "Practices" fold-out under the event. `practicesFrom` names the source and is shown beneath it. Day-specific
+  only; month-long devotions are deliberately left out. Source every line; do not write in practices from memory.
 - `verses` must be present (empty is fine); the loader requires it of every piece.
 - Hijri months are numbered 1 Muḥarram … 12 Dhū al-Ḥijja.
 - Never enter a date you cannot source. A wrong urs date shown to a congregation is worse than a missing one.

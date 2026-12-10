@@ -1,0 +1,27 @@
+{
+  "titleEnglish": "First of Dhū l-Ḥijja",
+  "kind": "occasion",
+  "hijri": {
+    "month": 12,
+    "day": 1
+  },
+  "note": "The first of the ten blessed days. The month begins at sunset on the eve.",
+  "practices": [
+    {
+      "when": "The first night",
+      "do": [
+        "Sight the new moon and recite the new-moon duʿāʾ. Ghusl and two rakʿas of wuḍūʾ prayer from ʿAṣr.",
+        "Ḥajja Rukiye's two-rakʿa prayer: in each rakʿa, Fātiḥa once, Āyat al-Kursī once, and Ikhlāṣ, Falaq and Nās three times each. Then duʿāʾ. Best from the first night until Eid.",
+        "A night vigil and extra worship are encouraged through to Eid."
+      ]
+    },
+    {
+      "when": "The day",
+      "do": [
+        "Sunnah fasting begins. If you cannot fast all nine days, fast the 8th (Tarwiya) and 9th (ʿArafa)."
+      ]
+    }
+  ],
+  "practicesFrom": "SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to the Month of Hajj (Dhul Hijjah) & the Day of Arafah",
+  "verses": []
+}

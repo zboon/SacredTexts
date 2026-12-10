@@ -5,5 +5,23 @@
     "month": 10,
     "day": 1
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The night (Night of Reward)",
+      "do": [
+        "No Tarāwīḥ tonight. Say the takbīr: Allāhu akbar (three times), Lā ilāha illa-llāhu, Allāhu akbar, Allāhu akbar wa li-llāhi l-ḥamd, until the Eid prayer.",
+        "Spend the night in prayer, duʿāʾ, Tahajjud, Qurʾān and tawba. Make the intention to keep up Ramadān's good habits. Do not spend it shopping."
+      ]
+    },
+    {
+      "when": "The day",
+      "do": [
+        "Ghusl, perfume and a light meal before the prayer. Fasting is forbidden today.",
+        "Pray the Eid prayer, ideally in the open. The khuṭba comes after the prayer.",
+        "After the khuṭba, 300 times each of Subḥāna-llāhi wa biḥamdih, Subḥāna-llāhi l-ʿAẓīm and Astaghfirullāh, dedicated to the deceased Muslims (Shaykh Adnan Kabbani)."
+      ]
+    }
+  ],
+  "practicesFrom": "SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Last Days of Ramadhan & Night of Eid; Eid Day Dhikr"
 }

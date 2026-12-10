@@ -6,5 +6,24 @@
     "day": 12
   },
   "note": "The twelfth of Rabīʿ al-Awwal, as commonly observed.",
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The night before (from Maghrib on the 11th)",
+      "do": [
+        "Ghusl, two rakʿas of wuḍūʾ prayer, and your niyya. Complete the adab of the tariqa and Khatam Khwājagān.",
+        "Recite the Mawlid in congregation. Any version is accepted: Sulaymān Çelebi's Mevlid Sharīf, the Mawlid of Grandshaykh ʿAbdullah ad-Daghestani (which opens with the Hamziyya), or the Burda if you cannot read a Mawlid. Even a single page, offered as a gift to the Prophet ﷺ.",
+        "Conclude with durūd 100 times, standing, and the ihdā (dedication).",
+        "Pray Ṣalāt al-Tasbīḥ and Ṣalāt al-Shukr, keep a night vigil, read the Sīra and send abundant ṣalawāt.",
+        "If able, give qurbān and feed the poor."
+      ]
+    },
+    {
+      "when": "Why this night",
+      "do": [
+        "Shaykh Muhammad ʿĀdil: the night of the Prophet's ﷺ birth is equal to Laylat al-Qadr, and respect and joy for it is what we need most."
+      ]
+    }
+  ],
+  "practicesFrom": "SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to Rabiʿ al-Awwal"
 }

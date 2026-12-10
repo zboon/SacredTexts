@@ -6,5 +6,37 @@
     "day": 15
   },
   "note": "The fifteenth of Shaʿbān, as commonly observed.",
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The day before and the day",
+      "do": [
+        "Fast the White Days (13th to 15th). The 15th is a mustaḥabb fast."
+      ]
+    },
+    {
+      "when": "From ʿAṣr",
+      "do": [
+        "Ghusl and two rakʿas of wuḍūʾ prayer."
+      ]
+    },
+    {
+      "when": "Between Maghrib and ʿIshāʾ",
+      "do": [
+        "Read Sūrat Yā-Sīn three times, with a duʿāʾ after each.",
+        "1st: intend sustenance and not being needy of anyone but Allah. 2nd: a long life with strong īmān. 3rd: protection from every affliction for yourself and the Ummah."
+      ]
+    },
+    {
+      "when": "After ʿIshāʾ",
+      "do": [
+        "The Grandshaykh's Duʿāʾ al-Maʾthūr and Khatam Khwājagān.",
+        "Four rakʿas of Ṣalāt al-Tasbīḥ and two rakʿas of Ṣalāt al-Shukr with Qunūt.",
+        "Ṣalāt al-Khayr: 100 rakʿas, Fātiḥa and ten Ikhlāṣ in each, completing 1,000 Ikhlāṣ in all. You may make the intention for missed prayers.",
+        "Optionally Ṣalāt al-Khuṣūma, a Mawlid, and viewing a relic of the Prophet ﷺ.",
+        "Keep a night vigil with duʿāʾ. Shaykh Muhammad ʿĀdil's most important duʿāʾ for this night is for steadfastness in Islam."
+      ]
+    }
+  ],
+  "practicesFrom": "naqshbandi.org (Haqqani), Shaʿbān; SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to the Night of Laylatul Barāʾah. The night begins at Maghrib on the 14th."
 }
