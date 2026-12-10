@@ -24,5 +24,11 @@
       ]
     }
   ],
-  "practicesFrom": "Shaykh Adnan Kabbani, Instructions for Laylatul Qadr, via SufiHub. The Laylat al-Qadr listed here is the 27th night; SufiHub's calendar counts it from Maghrib on the 26th."
+  "practicesFrom": "Shaykh Adnan Kabbani, Instructions for Laylatul Qadr, via SufiHub. The Laylat al-Qadr listed here is the 27th night; SufiHub's calendar counts it from Maghrib on the 26th.",
+  "links": [
+    {
+      "label": "Guide to the last ten nights and Laylat al-Qadr",
+      "url": "https://sufihub.com/guide-to-the-last-ten-nights-laylatul-qadr/"
+    }
+  ]
 }

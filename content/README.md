@@ -180,6 +180,7 @@ One file per event, listed in `calendar/index.json` like any other piece. Copy a
 - `practices` (optional): what is done on that day or night, as `[{ "when": "…", "do": ["…"] }]`, shown as a
   "Practices" fold-out under the event. `practicesFrom` names the source and is shown beneath it. Day-specific
   only; month-long devotions are deliberately left out. Source every line; do not write in practices from memory.
+- `links` (optional): `[{ "label": "…", "url": "…" }]`, the full texts of the duʿāʾs and prayers named in `practices`, shown as "Full texts" under it.
 - `verses` must be present (empty is fine); the loader requires it of every piece.
 - Hijri months are numbered 1 Muḥarram … 12 Dhū al-Ḥijja.
 - Never enter a date you cannot source. A wrong urs date shown to a congregation is worse than a missing one.
