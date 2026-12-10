@@ -27,11 +27,17 @@
   "links": [
     {
       "label": "New-moon sighting duʿāʾ",
-      "url": "https://drive.google.com/file/d/1CimONEMGhhvh_Qw8dWU0LxKr9lLlPhhr/view"
+      "url": "https://drive.google.com/file/d/1CimONEMGhhvh_Qw8dWU0LxKr9lLlPhhr/view",
+      "img": [
+        "img/duas/1CimONEM-1.webp"
+      ]
     },
     {
       "label": "Ḥajja Rukiye’s two-rakʿa prayer",
-      "url": "https://drive.google.com/file/d/1LfsTYYRfYnB-bNcqhKZ3FOO6-8Pu-Fqk/view"
+      "url": "https://drive.google.com/file/d/1LfsTYYRfYnB-bNcqhKZ3FOO6-8Pu-Fqk/view",
+      "img": [
+        "img/duas/1LfsTYYR-1.webp"
+      ]
     }
   ]
 }

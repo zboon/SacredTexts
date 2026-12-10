@@ -36,12 +36,18 @@
   "verses": [],
   "links": [
     {
-      "label": "Intention",
-      "url": "https://drive.google.com/file/d/1JGKYvHrAdSYuSJRvCmcNHVlZt2fkz7qe/view"
+      "label": "Intention for seclusion",
+      "url": "https://drive.google.com/file/d/1JGKYvHrAdSYuSJRvCmcNHVlZt2fkz7qe/view",
+      "img": [
+        "img/duas/1JGKYvHr-1.webp"
+      ]
     },
     {
       "label": "The 12-rakʿa Raghāʾib prayer",
-      "url": "https://drive.google.com/file/d/1WH7qmiNswmHZGUXPnX_UrQ_qOJcYV5LS/view"
+      "url": "https://drive.google.com/file/d/1WH7qmiNswmHZGUXPnX_UrQ_qOJcYV5LS/view",
+      "img": [
+        "img/duas/1WH7qmiN-1.webp"
+      ]
     },
     {
       "label": "Adab of Laylat al-Raghāʾib",
@@ -53,11 +59,17 @@
     },
     {
       "label": "Ṣalāt al-Tasbīḥ",
-      "url": "https://drive.google.com/file/d/1ivPShw-TGZd5xt531EqUKcxDF0GbbP3O/view"
+      "url": "https://drive.google.com/file/d/1ivPShw-TGZd5xt531EqUKcxDF0GbbP3O/view",
+      "img": [
+        "img/duas/1ivPShw--1.webp"
+      ]
     },
     {
       "label": "Ṣalāt al-Shukr",
-      "url": "https://drive.google.com/file/d/1CY9uEtfOkdr1RCcWBKaA52C-nPUjAjrC/view"
+      "url": "https://drive.google.com/file/d/1CY9uEtfOkdr1RCcWBKaA52C-nPUjAjrC/view",
+      "img": [
+        "img/duas/1CY9uEtf-1.webp"
+      ]
     },
     {
       "label": "Subḥāna l-Ḥayyi lladhī lā yamūt (100 times)",
@@ -77,7 +89,10 @@
     },
     {
       "label": "The Saint of Rajab’s duʿāʾ",
-      "url": "https://drive.google.com/file/d/1m0alaZ9AR2iSAc9SGgVj1l2eWYjCLGIT/view"
+      "url": "https://drive.google.com/file/d/1m0alaZ9AR2iSAc9SGgVj1l2eWYjCLGIT/view",
+      "img": [
+        "img/duas/1m0alaZ9-1.webp"
+      ]
     }
   ]
 }

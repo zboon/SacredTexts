@@ -28,23 +28,40 @@
   "links": [
     {
       "label": "Duʿāʾ of ʿĀshūrāʾ",
-      "url": "https://drive.google.com/file/d/1Q0dcyiVInNlbR-FINb70BtzhJCRQQwGM/view"
+      "url": "https://drive.google.com/file/d/1Q0dcyiVInNlbR-FINb70BtzhJCRQQwGM/view",
+      "img": [
+        "img/duas/1Q0dcyiV-1.webp",
+        "img/duas/1Q0dcyiV-2.webp"
+      ]
     },
     {
       "label": "Four-rakʿa ʿĀshūrāʾ prayer",
-      "url": "https://drive.google.com/file/d/13Y0M-da96Ne_ioTtsaaxbVZx3VFJr0r6/view"
+      "url": "https://drive.google.com/file/d/13Y0M-da96Ne_ioTtsaaxbVZx3VFJr0r6/view",
+      "img": [
+        "img/duas/13Y0M-da-1.webp"
+      ]
     },
     {
       "label": "Ṣalāt al-Khuṣūma",
-      "url": "https://drive.google.com/file/d/126FqMOfNyUc1N2H09lQko4G8v-uxX5pb/view"
+      "url": "https://drive.google.com/file/d/126FqMOfNyUc1N2H09lQko4G8v-uxX5pb/view",
+      "img": [
+        "img/duas/126FqMOf-1.webp"
+      ]
     },
     {
       "label": "Names of the martyrs of Karbala",
-      "url": "https://drive.google.com/file/d/1x-6lsA7OTDcH4FEIu8ynPMYprzMhV9f2/view"
+      "url": "https://drive.google.com/file/d/1x-6lsA7OTDcH4FEIu8ynPMYprzMhV9f2/view",
+      "img": [
+        "img/duas/1x-6lsA7-1.webp"
+      ]
     },
     {
       "label": "Ṣalāt al-Tasbīḥ and Ṣalāt al-Shukr",
-      "url": "https://drive.google.com/file/d/10KC89Z3xWaurGh4XAU8j1TczVtboeNnY/view"
+      "url": "https://drive.google.com/file/d/10KC89Z3xWaurGh4XAU8j1TczVtboeNnY/view",
+      "img": [
+        "img/duas/10KC89Z3-1.webp",
+        "img/duas/10KC89Z3-2.webp"
+      ]
     }
   ]
 }

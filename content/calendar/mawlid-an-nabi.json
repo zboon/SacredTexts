@@ -41,7 +41,10 @@
     },
     {
       "label": "Ihdā (dedication)",
-      "url": "https://drive.google.com/file/d/1qhpd5jblKaJkYbN8FVoYO7x7fj5kfPa9/view"
+      "url": "https://drive.google.com/file/d/1qhpd5jblKaJkYbN8FVoYO7x7fj5kfPa9/view",
+      "img": [
+        "img/duas/1qhpd5jb-1.webp"
+      ]
     },
     {
       "label": "Khatam Khwājagān",
@@ -49,11 +52,17 @@
     },
     {
       "label": "Ṣalāt al-Tasbīḥ",
-      "url": "https://drive.google.com/file/d/1YVoMPbOp5FHODUupX6lwXw9_ca4rbPza/view"
+      "url": "https://drive.google.com/file/d/1YVoMPbOp5FHODUupX6lwXw9_ca4rbPza/view",
+      "img": [
+        "img/duas/1YVoMPbO-1.webp"
+      ]
     },
     {
       "label": "Ṣalāt al-Shukr",
-      "url": "https://drive.google.com/file/d/1w2-k9qC_0NKnxdcZLlVsgKQxRzcVpBV4/view"
+      "url": "https://drive.google.com/file/d/1w2-k9qC_0NKnxdcZLlVsgKQxRzcVpBV4/view",
+      "img": [
+        "img/duas/1w2-k9qC-1.webp"
+      ]
     },
     {
       "label": "Grandshaykh’s Duʿāʾ al-Maʾthūr",

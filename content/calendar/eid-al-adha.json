@@ -24,11 +24,17 @@
     },
     {
       "label": "Ṣalāt al-Khuṣūma",
-      "url": "https://drive.google.com/file/d/1Ch8EQeEFQXO-QQERhJSd_O5bxqF8BbKt/view"
+      "url": "https://drive.google.com/file/d/1Ch8EQeEFQXO-QQERhJSd_O5bxqF8BbKt/view",
+      "img": [
+        "img/duas/1Ch8EQeE-1.webp"
+      ]
     },
     {
       "label": "Eid day dhikr",
-      "url": "https://drive.google.com/file/d/1qk6ECktcyqyuhYk70_ZLrQPQn_AXhoqC/view"
+      "url": "https://drive.google.com/file/d/1qk6ECktcyqyuhYk70_ZLrQPQn_AXhoqC/view",
+      "img": [
+        "img/duas/1qk6ECkt-1.webp"
+      ]
     }
   ]
 }

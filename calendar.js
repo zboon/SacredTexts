@@ -200,11 +200,37 @@
     return list[0].kind;
   }
   /* What is done on a holy day or night, as a fold-out under its row: a list of "when" headings, each with its steps. */
+  var DUAS = {};
+  var SRC_CREDIT = 'Source: <a href="https://sufihub.com" target="_blank" rel="noopener noreferrer">SufiHub</a>, Tariqatul Naqshbandiyyatil ʿAliyyah (Shaykh Muhammad ʿĀdil). Used with their permission.';
+  /* A SufiHub text opens in the app as its page images, which are fetched only when it is opened (and then kept for offline). */
+  window.calDua = function(id){
+    var l = DUAS[id]; if(!l || document.getElementById('cal-dua')) return;
+    var o = document.createElement('div'); o.id = 'cal-dua'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', l.label);
+    o.innerHTML = '<div class="cd-bar"><b>' + esc(l.label) + '</b><button type="button" onclick="calDuaClose()" aria-label="Close">×</button></div><div class="cd-body"></div>';
+    var body = o.querySelector('.cd-body');
+    l.img.forEach(function(src, i){
+      var im = new Image(); im.alt = l.label + (l.img.length > 1 ? ', page ' + (i + 1) : ''); im.loading = i ? 'lazy' : 'eager'; im.decoding = 'async';
+      im.onerror = function(){ var p = document.createElement('p'); p.className = 'cd-err'; p.textContent = 'This text is not saved on your device yet. Connect once and open it to keep it for offline.'; im.replaceWith(p); };
+      im.src = src; body.appendChild(im);
+    });
+    var c = document.createElement('p'); c.className = 'cd-credit'; c.innerHTML = SRC_CREDIT; body.appendChild(c);
+    document.body.appendChild(o); document.body.classList.add('cd-lock');
+    try { history.pushState({ dua:1 }, ''); } catch(e){}
+    var b = o.querySelector('button'); if(b) b.focus();
+  };
+  window.calDuaIsOpen = function(){ return !!document.getElementById('cal-dua'); };
+  window.calDuaClose = function(fromPop){
+    var o = document.getElementById('cal-dua'); if(!o) return;
+    o.remove(); document.body.classList.remove('cd-lock');
+    if(fromPop !== true){ try { if(history.state && history.state.dua) history.back(); } catch(e){} }
+  };
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && document.getElementById('cal-dua')) window.calDuaClose(); });
   function practicesHTML(e){
     if(!e.practices || !e.practices.length) return '';
     return '<details class="cal-prac k-' + e.kind + '"><summary>Practices</summary>' + e.practices.map(function(p){
       return '<h4>' + esc(p.when) + '</h4><ul>' + (p.do || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     }).join('') + (e.links && e.links.length ? '<h4>Full texts</h4><ul class="cal-prac-links">' + e.links.map(function(l){
+      if(l.img && l.img.length){ var id = l.img[0].replace(/^.*\//, '').replace(/-\d+\.webp$/, ''); DUAS[id] = l; return '<li><button type="button" class="cal-prac-open" onclick="calDua(\'' + id + '\')">' + esc(l.label) + ' ›</button></li>'; }
       return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + ' ↗</a></li>';
     }).join('') + '</ul>' : '') + (e.from ? '<p class="cal-prac-from">' + esc(e.from) + '</p>' : '') + '</details>';
   }
@@ -769,7 +795,9 @@
     + '.sk-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.1rem;color:#fff6dc;text-align:center;padding:.5rem 0;border-top:1px solid rgba(230,201,122,.3);border-bottom:1px solid rgba(230,201,122,.3)}'
     + '.sk-foot{display:flex;justify-content:space-between;gap:.6rem;font-size:.85rem}.sk-link{color:#e6c97a;font-weight:600;cursor:pointer}.sk-sub{font-size:.78rem;opacity:.75;margin-top:-.4rem}'
     + '.cl-list{position:relative;display:flex;flex-direction:column;padding-left:.2rem}.cl-list::before{content:"";position:absolute;left:.78rem;top:.9rem;bottom:.9rem;width:2px;background:linear-gradient(var(--gold,#a47a1f),rgba(164,122,31,.15))}'
-    + '.cal-prac{margin:.1rem 0 .7rem 1.55rem;font-size:.88rem;line-height:1.45}.cal-prac summary{cursor:pointer;color:var(--k);font-weight:700;font-size:.8rem;letter-spacing:.04em;list-style:none;padding:.15rem 0}.cal-prac summary::-webkit-details-marker{display:none}.cal-prac summary::after{content:" ›";display:inline-block;transition:transform .15s}.cal-prac[open] summary::after{transform:rotate(90deg)}.cal-prac h4{margin:.6rem 0 .15rem;font-size:.82rem;font-weight:700;color:var(--ink,#222)}.cal-prac ul{margin:0;padding-left:1.1rem}.cal-prac li{margin:.2rem 0}.cal-prac-links a{color:var(--k);font-weight:600;text-decoration:none}.cal-prac-links a:hover{text-decoration:underline}.cal-prac-from{margin:.6rem 0 0;font-size:.74rem;opacity:.7;font-style:italic}.cal-ev-w .cal-prac{margin-left:.2rem}'
+    + '.cal-prac{margin:.1rem 0 .7rem 1.55rem;font-size:.88rem;line-height:1.45}.cal-prac summary{cursor:pointer;color:var(--k);font-weight:700;font-size:.8rem;letter-spacing:.04em;list-style:none;padding:.15rem 0}.cal-prac summary::-webkit-details-marker{display:none}.cal-prac summary::after{content:" ›";display:inline-block;transition:transform .15s}.cal-prac[open] summary::after{transform:rotate(90deg)}.cal-prac h4{margin:.6rem 0 .15rem;font-size:.82rem;font-weight:700;color:var(--ink,#222)}.cal-prac ul{margin:0;padding-left:1.1rem}.cal-prac li{margin:.2rem 0}.cal-prac-open{background:none;border:0;padding:0;font:inherit;color:var(--k);font-weight:600;cursor:pointer;text-align:left}.cal-prac-open:hover{text-decoration:underline}'
+    + '.cd-lock{overflow:hidden}#cal-dua{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:var(--bg,#faf5ea);color:var(--ink,#222)}.cd-bar{flex:none;display:flex;align-items:center;gap:.6rem;padding:calc(env(safe-area-inset-top,0px) + .6rem) .9rem .6rem;background:var(--green,#123528);color:#faf5ea}.cd-bar b{flex:1;font-size:1rem;font-weight:600}.cd-bar button{flex:none;width:2.2rem;height:2.2rem;border-radius:50%;border:0;background:rgba(250,245,234,.16);color:inherit;font-size:1.5rem;line-height:1;cursor:pointer}.cd-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:.6rem .6rem calc(env(safe-area-inset-bottom,0px) + 1.2rem)}.cd-body img{display:block;width:100%;max-width:46rem;height:auto;margin:0 auto .7rem;border-radius:6px;background:#fff}.cd-credit{max-width:46rem;margin:.4rem auto 0;font-size:.8rem;opacity:.8;text-align:center}.cd-credit a{color:inherit;font-weight:700}.cd-err{max-width:46rem;margin:.8rem auto;font-size:.9rem;text-align:center;opacity:.85}'
+    + '.cal-prac-links a{color:var(--k);font-weight:600;text-decoration:none}.cal-prac-links a:hover{text-decoration:underline}.cal-prac-from{margin:.6rem 0 0;font-size:.74rem;opacity:.7;font-style:italic}.cal-ev-w .cal-prac{margin-left:.2rem}'
     + '.cl-row{position:relative;display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.65rem .3rem .65rem 0;color:var(--ink,#222)}.cl-dot{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--k);border:3px solid var(--bg,#faf5ea);box-shadow:0 0 0 1.5px var(--k);z-index:1;margin-left:.25rem}'
     + '.cal-years{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.5rem!important}.cal-ym{align-items:center!important;text-align:center!important;padding:.6rem .3rem!important}.cal-ym b{font-size:.85rem}.cal-ym small{font-size:.62rem!important}.ym-n{width:1.5rem;height:1.5rem;border-radius:50%;border:1.5px solid var(--gold,#a47a1f);color:var(--gold,#a47a1f);font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center}.ym-dots{display:flex;gap:.15rem;min-height:.5rem;flex-wrap:wrap;justify-content:center}.ym-dots i{width:.45rem;height:.45rem;border-radius:50%;background:var(--k)}'
     + '.cm-sky{width:100%;border-radius:22px;border:1px solid rgba(230,201,122,.55);background:linear-gradient(170deg,#0b1722,#17314a 70%,#1d4a46);color:#f4efdc;padding:.8rem .8rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.5rem}.cm-arch{position:relative;width:100%;max-width:26rem;aspect-ratio:320/200}.cm-arch>svg{position:absolute;inset:0;width:100%;height:100%}'

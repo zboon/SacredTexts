@@ -1125,7 +1125,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v430';
+const APP_VERSION = 'v431';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -5870,6 +5870,8 @@ function applyLoc(loc){
 window.addEventListener('popstate', e => {
   /* Back closes what is on top first. Each of those consumed the pop, so put
      an entry back or the next Back would skip a whole screen. */
+  /* A text opened from the calendar (a SufiHub dua) closes first; its own pushed entry was the one just popped. */
+  if(window.calDuaIsOpen && window.calDuaIsOpen()){ window.calDuaClose(true); return; }
   if(state.immersive){ setImmersive(false); pushLoc(); return; }
   const menu = document.getElementById('ms-menu');
   if(menu && menu.classList.contains('open')){ closeMsMenu(); pushLoc(); return; }

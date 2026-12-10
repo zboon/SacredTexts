@@ -181,6 +181,9 @@ One file per event, listed in `calendar/index.json` like any other piece. Copy a
   "Practices" fold-out under the event. `practicesFrom` names the source and is shown beneath it. Day-specific
   only; month-long devotions are deliberately left out. Source every line; do not write in practices from memory.
 - `links` (optional): `[{ "label": "…", "url": "…" }]`, the full texts of the duʿāʾs and prayers named in `practices`, shown as "Full texts" under it.
+  A link with `img` (page images in `img/duas/`, 1000px WebP) opens in an in-app viewer that fetches the pages only when
+  tapped, with the SufiHub credit at the foot; a link without it opens the URL. Only use SufiHub's own material there
+  (they allow it with credit); anything else stays an external link.
 - `verses` must be present (empty is fine); the loader requires it of every piece.
 - Hijri months are numbered 1 Muḥarram … 12 Dhū al-Ḥijja.
 - Never enter a date you cannot source. A wrong urs date shown to a congregation is worse than a missing one.
