@@ -681,9 +681,9 @@
     else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
     else line = esc(nextMonthLine(t, h));
     return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(today())) + '">'
-      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '<sup>' + ordSuffix(h.d) + '</sup></b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(today())) + ' · ' + esc(m.name) + '</small></span>' + moonSVG(44, m.p) + '<span class="cb-c">›</span></span>'
+      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '<sup>' + ordSuffix(h.d) + '</sup></b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(today())) + ' · ' + esc(m.name) + '</small></span>' + moonSVG(44, m.p) + '</span>'
       + (arDate(t) ? '<span class="cb-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</span>' : '')
-      + '</button>';
+      + '<span class="cb-next"><span class="cb-t">' + line + '</span><span class="cb-c">›</span></span></button>';
   }
   window.calendarStripHTML = function(){
     try {
@@ -832,7 +832,9 @@
     /* the home banner: a phone-width card; wide screens keep the slim line in the header row */
     + '.cal-banner{display:flex;flex-direction:column;gap:.75rem;width:calc(100% - 1.6rem);max-width:36rem;margin:1rem auto 0;padding:1.2rem 1.3rem;border-radius:22px;text-align:left}'
     + '.cb-row{display:flex;align-items:center;gap:.8rem}.cb-n{font-size:3.2rem;font-weight:700;line-height:1;font-family:"Cormorant Garamond","Crimson Pro",Georgia,serif}.cb-m{display:flex;flex-direction:column;line-height:1.2;flex:1;min-width:0}.cb-m b{font-size:1.12rem}.cb-m small{opacity:.8;font-size:.88rem}'
-    + '.cal-banner{gap:.45rem;padding:.7rem 1rem;border-radius:18px}.cal-banner .sk-med{width:3.3rem;height:3.3rem}.cal-banner .sk-med b{font-size:1.35rem}.cal-banner .sk-med sup{font-size:.55em;margin-left:1px;vertical-align:baseline;position:relative;top:-.45em}.cal-banner .cb-m b{font-size:1.02rem}.cal-banner .cb-m small{font-size:.8rem}.cal-banner .cb-ar{font-size:.98rem;padding-top:.4rem}.cal-banner .cb-c{width:1.8rem;height:1.8rem}'
+    + '.cal-banner{gap:.45rem;padding:.7rem 1rem;border-radius:18px}.cal-banner .sk-med{width:3.3rem;height:3.3rem}.cal-banner .sk-med b{font-size:1.35rem}.cal-banner .sk-med sup{font-size:.55em;margin-left:1px;vertical-align:baseline;position:relative;top:-.45em}.cal-banner .cb-m b{font-size:1.02rem}.cal-banner .cb-m small{font-size:.8rem}.cal-banner .cb-ar{font-size:.98rem;padding-top:.4rem}.cal-banner .cb-c{width:1.8rem;height:1.8rem}.cal-banner .cb-next{font-size:.86rem}'
+    /* As wide as the two tiles below it together (two 148px tiles and the gap); with three to a row, the width of the row. */
+    + '.cal-banner{width:calc(296px + .6rem);max-width:calc(100% - 1.6rem)}'
     + '.cb-ar{font-family:"Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",system-ui,sans-serif;font-size:1.05rem;color:#fff6dc;text-align:center;display:block;border-top:1px solid rgba(230,201,122,.3);padding-top:.6rem}'
     + '.cb-next{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.98rem}.cb-t{display:flex;align-items:center;gap:.4rem;min-width:0;line-height:1.3}.cb-c{flex:none;width:2rem;height:2rem;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#e6c97a}'
     + '.cb-k{width:.5rem;height:.5rem;border-radius:50%;background:var(--k);flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'
