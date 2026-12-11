@@ -473,6 +473,33 @@
   .qcard .chev{color:var(--gold);font-size:1.2rem}
   /* Silsila only: a real portrait, when an entry has one, sits between the
      numeral circle and the name. */
+  /* ── Sohbet room: filters, sort, pages ───────────────────────────
+     Quiet controls in the app's own tokens: the gold-outlined chips for the
+     buttons, card-coloured selects with the paper-edge border. */
+  #results{scroll-margin-top:8.5rem}
+  .sf-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:0 0 .7rem}
+  .sf-toggle{cursor:pointer}
+  .sf-sort{display:flex;align-items:center;gap:.45rem;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .sf-panel{display:grid;grid-template-columns:1fr 1fr;gap:.6rem .7rem;margin:0 0 .8rem;padding:.8rem;background:var(--card-alt);border:1px solid var(--paper-edge);border-radius:14px}
+  .sf-panel[hidden]{display:none}
+  .sf-field{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+  .sf-label{font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+  .sf-select{
+    width:100%;min-width:0;padding:.5rem .6rem;border-radius:10px;
+    background:var(--card);color:var(--ink);border:1px solid var(--paper-edge);
+    font-family:'Crimson Pro',serif;font-size:.95rem;text-transform:none;letter-spacing:0;font-weight:400;
+  }
+  .sf-select:focus-visible,.sf-page-btn:focus-visible,.sf-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .sf-sort .sf-select{width:auto}
+  .sf-clear{grid-column:1 / -1;justify-self:center;cursor:pointer}
+  .sf-count{text-align:center;font-family:'Crimson Pro',serif;font-size:.9rem;color:var(--ink-soft);margin:0 0 .9rem}
+  .sf-empty{text-align:center;font-family:'Crimson Pro',serif;color:var(--ink-soft);padding:1.6rem 1rem}
+  .sf-pager{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem;margin:1.2rem 0 .4rem}
+  .sf-page-btn{cursor:pointer;min-width:2.4rem}
+  .sf-page-btn:disabled{opacity:.4;cursor:default}
+  .sf-page-of{font-family:'Crimson Pro',serif;font-size:.95rem;color:var(--ink-soft);padding:0 .3rem}
+  @media (max-width:380px){ .sf-panel{grid-template-columns:1fr} }
+
   .qcard-silsila .master-avatar{
     flex:none;width:2.6rem;height:2.6rem;border-radius:50%;
     overflow:hidden;border:1.5px solid var(--gold);background:var(--paper-edge);

@@ -1161,7 +1161,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v411';
+const APP_VERSION = 'v412';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -1419,6 +1419,7 @@ function searchBox(atBottom){
 
 function updateSearch(val){
   state.query = val;
+  sohbetView.page = 1;
   const results = document.getElementById('results');
   if(results) results.innerHTML = renderResults() + versionTag();
 }
@@ -1494,7 +1495,7 @@ function turuqCards(){
   if(items.length === 0) return '';
   return items.map(({c,n})=>`
         <button class="qcard" onclick="openTuruq(${n})">
-          <span class="num">${toArNum(n+1)}</span>
+          <span class="num">${toArNum(pos || n+1)}</span>
           <span class="titles">
             <span class="t-ar"${c.latin ? ` style="font-family:'Crimson Pro',serif;direction:ltr;text-align:left"` : ''}>${c.titleArabic}</span>
             <span class="t-en">${c.titleEnglish}</span>
@@ -1526,15 +1527,10 @@ function sohbetsHub(){
   }).join('');
 }
 
-/* One shaykh's sohbets. Called with no argument (from search) it lists them
-   all. n stays the index into SOHBET_CHAPTERS, so bookmarks and openSohbet()
-   keep pointing at the right piece however the list is filtered. */
-function sohbetCards(shaykhId){
-  const items = SOHBET_CHAPTERS.map((c,n)=>({c,n}))
-    .filter(x => !shaykhId || x.c.shaykh === shaykhId)
-    .filter(x => matchesQuery(x.c, state.query));
-  if(items.length === 0) return '';
-  return items.map(({c,n})=>`
+/* One sohbet's card. n stays the index into SOHBET_CHAPTERS, so bookmarks and
+   openSohbet() keep pointing at the right piece however the list is filtered. */
+function sohbetCard({c,n}, pos){
+  return `
         <button class="qcard" onclick="openSohbet(${n})">
           <span class="num">${toArNum(n+1)}</span>
           <span class="titles">
@@ -1543,8 +1539,149 @@ function sohbetCards(shaykhId){
             <span class="t-meta">${sohbetMeta(c)}</span>
           </span>
           <span class="chev">›</span>
-        </button>` + hitList('h', n)).join('');
+        </button>` + hitList('h', n);
 }
+
+/* Called with no argument (from search) it lists every sohbet matching the
+   search. A shaykh's room uses sohbetRoom() instead, which adds the filters
+   and pages. */
+function sohbetCards(shaykhId){
+  const items = SOHBET_CHAPTERS.map((c,n)=>({c,n}))
+    .filter(x => !shaykhId || x.c.shaykh === shaykhId)
+    .filter(x => matchesQuery(x.c, state.query));
+  if(items.length === 0) return '';
+  /* Across the whole app a search shows the first few only: the room has the rest. */
+  return items.slice(0, shaykhId ? items.length : SOHBET_SEARCH_CAP).map(sohbetCard).join('')
+    + (!shaykhId && items.length > SOHBET_SEARCH_CAP
+        ? `<div class="hit-more">+${items.length - SOHBET_SEARCH_CAP} more sohbets: open a shaykh's room under Sohbets to see them all.</div>` : '');
+}
+const SOHBET_SEARCH_CAP = 20;
+
+/* ── A shaykh's room: filters, sort and pages ────────────────────
+   The same four filters as the Sohbet Archive (topic, year, location,
+   language) and its three sorts, 40 to a page. The choices are kept in
+   state, so coming back from a sohbet lands on the same page. */
+const SOHBET_PAGE_SIZE = 40;
+const SOHBET_UNDATED = '__undated__';
+const SOHBET_UNCATEGORISED = 'Uncategorised';
+/* A place that is also a country: filtering by it brings in its cities. */
+const SOHBET_LOCATION_GROUPS = { UK: ['UK', 'London', 'Sheffield', 'Glastonbury', 'Peckham Mosque'] };
+const SOHBET_LANGS = { en: 'English', de: 'German' };
+const sohbetView = { category:'', year:'', location:'', language:'', sort:'date-desc', page:1, open:false };
+
+const sohbetYear = c => c.date ? String(c.date).slice(0, 4) : SOHBET_UNDATED;
+const sohbetAttr = v => String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+/* The values each filter offers, from this shaykh's sohbets (cached: the
+   catalog doesn't change while the app is open). */
+const sohbetFacetCache = {};
+function sohbetFacets(shaykhId){
+  if(sohbetFacetCache[shaykhId]) return sohbetFacetCache[shaykhId];
+  const years = new Set(), locations = new Set(), languages = new Set(), categories = new Set();
+  for(const c of SOHBET_CHAPTERS){
+    if(c.shaykh !== shaykhId) continue;
+    years.add(sohbetYear(c));
+    locations.add(c.location || SOHBET_UNDATED);
+    languages.add(c.language || 'unknown');
+    if(!(c.categories && c.categories.length)) categories.add(SOHBET_UNCATEGORISED);
+    (c.categories || []).forEach(x => categories.add(x));
+  }
+  const lastIs = (end) => (a, b) => a === end ? 1 : b === end ? -1 : a.localeCompare(b);
+  return sohbetFacetCache[shaykhId] = {
+    years: [...years].sort((a, b) => a === SOHBET_UNDATED ? 1 : b === SOHBET_UNDATED ? -1 : b.localeCompare(a)),
+    locations: [...locations].sort(lastIs(SOHBET_UNDATED)),
+    languages: [...languages].sort(),
+    categories: [...categories].sort(lastIs(SOHBET_UNCATEGORISED)),
+  };
+}
+
+function sohbetFiltered(shaykhId){
+  const v = sohbetView;
+  const items = SOHBET_CHAPTERS.map((c,n)=>({c,n})).filter(({c}) => {
+    if(c.shaykh !== shaykhId) return false;
+    if(v.year && sohbetYear(c) !== v.year) return false;
+    if(v.location){
+      const loc = c.location || SOHBET_UNDATED, group = SOHBET_LOCATION_GROUPS[v.location];
+      if(group ? !group.includes(loc) : loc !== v.location) return false;
+    }
+    if(v.language && (c.language || 'unknown') !== v.language) return false;
+    if(v.category){
+      const cats = c.categories || [];
+      if(v.category === SOHBET_UNCATEGORISED ? cats.length : !cats.includes(v.category)) return false;
+    }
+    return matchesQuery(c, state.query);
+  });
+  const d = c => c.date || '';
+  if(v.sort === 'title') items.sort((a, b) => a.c.titleArabic.localeCompare(b.c.titleArabic));
+  else if(v.sort === 'date-asc') items.sort((a, b) => (d(a.c) || '9').localeCompare(d(b.c) || '9'));   // undated last
+  else items.sort((a, b) => d(b.c).localeCompare(d(a.c)));                                              // undated last
+  return items;
+}
+
+function sohbetSelect(key, label, values, show){
+  const cur = sohbetView[key];
+  return `<label class="sf-field"><span class="sf-label">${label}</span>
+      <select class="sf-select" onchange="setSohbetFilter('${key}', this.value)">
+        <option value="">All</option>
+        ${values.map(x => `<option value="${sohbetAttr(x)}"${x === cur ? ' selected' : ''}>${show(x)}</option>`).join('')}
+      </select></label>`;
+}
+
+function sohbetRoom(s){
+  const v = sohbetView, f = sohbetFacets(s.id);
+  const items = sohbetFiltered(s.id);
+  const pages = Math.max(1, Math.ceil(items.length / SOHBET_PAGE_SIZE));
+  if(v.page > pages) v.page = pages;
+  if(v.page < 1) v.page = 1;
+  const from = (v.page - 1) * SOHBET_PAGE_SIZE;
+  const total = SOHBET_CHAPTERS.filter(c => c.shaykh === s.id).length;
+  const active = ['category','year','location','language'].filter(k => v[k]).length;
+  const count = items.length === total ? `${total.toLocaleString()} sohbets` : `${items.length.toLocaleString()} of ${total.toLocaleString()} sohbets`;
+
+  const filters = `
+    <div class="sf-panel" id="sf-panel"${v.open ? '' : ' hidden'}>
+      ${sohbetSelect('category', 'Topic', f.categories, x => x === SOHBET_UNCATEGORISED ? 'No topic recorded' : escHTML(x))}
+      ${sohbetSelect('year', 'Year', f.years, x => x === SOHBET_UNDATED ? 'Date unknown' : x)}
+      ${sohbetSelect('location', 'Location', f.locations, x => x === SOHBET_UNDATED ? 'Unrecorded' : escHTML(x))}
+      ${sohbetSelect('language', 'Language', f.languages, x => SOHBET_LANGS[x] || x)}
+      ${active ? `<button class="chip sf-clear" onclick="clearSohbetFilters()">Clear filters</button>` : ''}
+    </div>`;
+
+  const bar = `
+    <div class="sf-bar">
+      <button class="chip sf-toggle${active ? '' : ' off'}" onclick="toggleSohbetFilters()" aria-expanded="${v.open}" aria-controls="sf-panel">Filters${active ? ' · ' + active : ''}</button>
+      <label class="sf-sort">Sort
+        <select class="sf-select" onchange="setSohbetFilter('sort', this.value)">
+          ${[['date-desc','Newest first'],['date-asc','Oldest first'],['title','Title, A–Z']].map(([k,t]) => `<option value="${k}"${v.sort === k ? ' selected' : ''}>${t}</option>`).join('')}
+        </select></label>
+    </div>${filters}
+    <div class="sf-count" role="status">${count}</div>`;
+
+  if(!items.length) return bar + `<div class="sf-empty">No sohbets match${state.query ? ' this search and' : ''} these filters. Try clearing one.</div>`;
+  return bar + items.slice(from, from + SOHBET_PAGE_SIZE).map((x, i) => sohbetCard(x, from + i + 1)).join('') + sohbetPager(v.page, pages);
+}
+
+function sohbetPager(page, pages){
+  if(pages < 2) return '';
+  const b = (label, to, aria) => `<button class="chip sf-page-btn" onclick="setSohbetPage(${to})" aria-label="${aria}"${to === page ? ' disabled' : ''}>${label}</button>`;
+  return `<nav class="sf-pager" aria-label="Pages">
+      ${b('«', 1, 'First page')}${b('‹ Prev', page - 1 < 1 ? 1 : page - 1, 'Previous page')}
+      <span class="sf-page-of">Page ${page} of ${pages}</span>
+      ${b('Next ›', page + 1 > pages ? pages : page + 1, 'Next page')}${b('»', pages, 'Last page')}
+    </nav>`;
+}
+
+/* Redraw just the list, so the search box keeps its focus and text. */
+function refreshSohbetRoom(toTop){
+  const results = document.getElementById('results');
+  if(!results) return;
+  results.innerHTML = renderResults() + versionTag();
+  if(toTop) results.scrollIntoView({ block:'start' });
+}
+function setSohbetFilter(key, value){ sohbetView[key] = value; sohbetView.page = 1; refreshSohbetRoom(false); }
+function clearSohbetFilters(){ Object.assign(sohbetView, { category:'', year:'', location:'', language:'', page:1 }); refreshSohbetRoom(false); }
+function toggleSohbetFilters(){ sohbetView.open = !sohbetView.open; refreshSohbetRoom(false); }
+function setSohbetPage(p){ sohbetView.page = p; refreshSohbetRoom(true); }
 
 function backToSohbets(){
   return `<button class="back-link" onclick="selectTab('sohbets')">‹ Sohbets</button>`;
@@ -2187,9 +2324,9 @@ function renderResults(){
   if(tab.indexOf('sohbet-') === 0){
     const s = shaykhOf(tab.slice('sohbet-'.length));
     if(s){
-      const cards = sohbetCards(s.id);
+      const any = SOHBET_CHAPTERS.some(c => c.shaykh === s.id);
       return backToSohbets() + `<div class="section-intro">${s.desc}</div>`
-           + (cards ? label('Select a sohbet · اختر صحبة') + cards : placeholder(s.en));
+           + (any ? label('Select a sohbet · اختر صحبة') + sohbetRoom(s) : placeholder(s.en));
     }
   }
   if(tab === 'biographies') return sectionIntro('biographies') + (biographyCards() ? label('Select a life · اختر ترجمة') + biographyCards() : placeholder('Biographies'));
