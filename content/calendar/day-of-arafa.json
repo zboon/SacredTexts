@@ -5,5 +5,14 @@
     "month": 12,
     "day": 9
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The day",
+      "do": [
+        "Fast. Fasting the Day of ʿArafa absolves the sins of the previous year and the coming year."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org"
 }

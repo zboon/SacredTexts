@@ -1,0 +1,30 @@
+{
+  "titleEnglish": "Laylat al-Raghāʾib",
+  "kind": "occasion",
+  "hijri": {
+    "month": 7,
+    "weekday": 5
+  },
+  "note": "The night of the first Thursday of Rajab, which begins at Thursday's sunset. Shown on the first Friday.",
+  "verses": [],
+  "practices": [
+    {
+      "when": "After ʿIshāʾ",
+      "do": [
+        "The night of the first Thursday of Rajab is the Blessed Night of Desires, the night the light of the Prophet ﷺ passed from his father ʿAbdullāh to his mother Āmina.",
+        "The niyya for Rajab, and the Adab of the Tarīqa.",
+        "The Grand Transmitted Invocation of Sulṭān al-Awliyā.",
+        "Khatm al-Khwājagān, and the Mawlid.",
+        "Ṣalāt al-Tasābīḥ.",
+        "Fast the day, and it is desired to offer a sacrifice."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org",
+  "links": [
+    {
+      "label": "The Invocation of Rajab",
+      "dua": "rajab-invocation"
+    }
+  ]
+}

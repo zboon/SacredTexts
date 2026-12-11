@@ -6,5 +6,23 @@
     "day": 27
   },
   "note": "The night of the twenty-seventh of Ramaḍān, as commonly observed; it is sought on the odd nights of the last ten.",
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The night",
+      "do": [
+        "Make the intention: Nawaytu l-arbaʿīn, nawaytu l-iʿtikāf, nawaytu l-khalwa, nawaytu r-riyāḍa, nawaytu s-sulūk, nawaytu l-ʿuzla, nawaytu ṣ-ṣiyām lillāhi taʿālā fī hādha l-masjid.",
+        "After the night prayer and its two sunnah rakʿas, recite the adab of the Tarīqa (the small wazīfa). Express the intention to fast the next day.",
+        "Pray Tarāwīḥ (20 rakʿas), Ṣalāt al-Tasābīḥ (four rakʿas in congregation), Ṣalāt al-Shukr (two rakʿas in congregation) and Witr with Qunūt (three rakʿas in congregation).",
+        "Khatm al-Khwājagān, then stay awake all night reading the Qurʾān and practising the awrād until sunrise. It is praiseworthy to pray from 20 to 100 rakʿas during the vigil."
+      ]
+    },
+    {
+      "when": "The next day",
+      "do": [
+        "Make two sacrifices to thank Allah and to amend the shortcomings of your fast, offering them for the Ummah and the people of the Tarīqa and giving the meat to the poor and needy. Mawlana Sulṭān al-Awliyā always did this."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org"
 }

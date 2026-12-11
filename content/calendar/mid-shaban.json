@@ -6,5 +6,30 @@
     "day": 15
   },
   "note": "The fifteenth of Shaʿbān, as commonly observed.",
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The night of the 15th",
+      "do": [
+        "Read Sūrat Yā-Sīn three times. First with the intention of long life in Islam and īmān. Second to ward off affliction from yourself and from the Ummah of Muḥammad ﷺ. Third for sustenance and to be free of need of people.",
+        "After every reading, recite the supplication \"Allāhumma yā Dhā l-Manni lā yamannu ʿalayhi aḥad…\".",
+        "Recite the Grand Transmitted Supplication after each recitation if easy, or once after the three.",
+        "Khatm al-Khwājagān. Ṣalāt al-Tasābīḥ. Ṣalāt al-Shukr, two rakʿas with Qunūt.",
+        "After ʿIshāʾ, 100 rakʿas of Ṣalāt al-Tahajjud: in the first rakʿa after the Fātiḥa recite Sūrat al-Ikhlāṣ twice, and in the second once."
+      ]
+    },
+    {
+      "when": "The day",
+      "do": [
+        "Fast the day, and make a sacrifice to Allah as a ransom for yourself and your family and distribute it to the needy."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org",
+  "links": [
+    {
+      "label": "The supplication after each Yā-Sīn",
+      "dua": "yasin-supplication"
+    }
+  ]
 }

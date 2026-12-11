@@ -58,6 +58,15 @@ Every section uses the same shape, one piece per file:
 - `۞` splits the two halves of a line of poetry; `\n` is a hard line break.
 - **English prose** (Sohbets, Biographies, Ottoman History): add `"latin": true`,
   put the English in `ar` (it renders left-to-right), and leave `tr` as `""`.
+- **A biography follows a fixed layout** (the app styles it from the text, so the
+  shape matters; no verse is numbered):
+  - Verse 1 is the fact sheet: first line `Shaykh <Name> (QS), known also as <epithet>`
+    (the part after `, known also` becomes the small subtitle), then one line each
+    starting `Born:`, `Died:`, `Works:` (or similar `Label:`). Each label gets its own row.
+  - The middle verses are the body paragraphs.
+  - The last verse starts with `Sources` on its own line, then one `• ` line per source.
+    It is shown small, at the bottom, without a card.
+  The first biography, `shaykh-muhyiddin-ibn-arabi.json`, is the model.
 - It's JSON: double quotes only, `\"` for a quote inside text, no comma after the
   last item, no comments.
 

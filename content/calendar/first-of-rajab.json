@@ -1,0 +1,30 @@
+{
+  "titleEnglish": "First of Rajab",
+  "kind": "occasion",
+  "hijri": {
+    "month": 7,
+    "day": 1
+  },
+  "note": "Rajab is the month of Allah. The month begins at sunset on the eve.",
+  "verses": [],
+  "practices": [
+    {
+      "when": "The eve (between ʿAṣr and Maghrib on the day before Rajab)",
+      "do": [
+        "Ghusl. Dress in your best clothes and, for a man, wear scent. Pray two rakʿas of sunnat al-wuḍūʾ.",
+        "Recite Yā Rabba l-ʿizzati wa l-ʿaẓamati wa l-jabarūt, and take three steps toward the qibla in your place of worship.",
+        "Make the niyya: Nawaytu l-arbaʿīn, nawaytu l-iʿtikāf, nawaytu l-khalwa, nawaytu l-ʿuzla, nawaytu r-riyāḍa, nawaytu s-sulūk, lillāhi taʿālā fī hādha l-masjid.",
+        "100 times Yā Ḥalīm (for removing anger). 100 times Yā Ḥafīẓ (for removing affliction).",
+        "Imagine yourself in the Rawḍa before the Prophet ﷺ and send 100 ṣalawāt.",
+        "The Grand Transmitted Invocation (Ad-duʿāʾ al-maʾthūr) of Grandshaykh is recited only on the first night."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org",
+  "links": [
+    {
+      "label": "The Invocation of Rajab (the Saint of Rajab's duʿāʾ)",
+      "dua": "rajab-invocation"
+    }
+  ]
+}
