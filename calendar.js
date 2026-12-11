@@ -232,8 +232,11 @@
     if(fromPop !== true){ try { if(history.state && history.state.dua) history.back(); } catch(e){} }
   };
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && document.getElementById('cal-dua')) window.calDuaClose(); });
+  /* The practices for the holy days and nights (and the dua texts they link to) are written and kept in content/calendar/ and
+     content/duas/, but hidden for now (owner's call). Set this to true and every "Practices" fold-out comes back. */
+  var SHOW_PRACTICES = false;
   function practicesHTML(e){
-    if(!e.practices || !e.practices.length) return '';
+    if(!SHOW_PRACTICES || !e.practices || !e.practices.length) return '';
     return '<details class="cal-prac k-' + e.kind + '"><summary>Practices</summary>' + e.practices.map(function(p){
       return '<h4>' + esc(p.when) + '</h4><ul>' + (p.do || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     }).join('') + (e.links && e.links.length ? '<h4>Full texts</h4><ul class="cal-prac-links">' + e.links.map(function(l){
