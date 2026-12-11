@@ -1161,7 +1161,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v412';
+const APP_VERSION = 'v413';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -1595,6 +1595,15 @@ function sohbetFacets(shaykhId){
   };
 }
 
+/* The title, as everywhere else, plus what the catalog knows: place, date, topics.
+   (A sohbet's text isn't loaded until it is opened, so it can't be searched here.) */
+function sohbetMatches(c, query){
+  if(!query) return true;
+  if(matchesQuery(c, query)) return true;
+  const q = normalize(query);
+  return !!q && normalize([c.location, c.date, ...(c.categories || [])].join(' ')).includes(q);
+}
+
 function sohbetFiltered(shaykhId){
   const v = sohbetView;
   const items = SOHBET_CHAPTERS.map((c,n)=>({c,n})).filter(({c}) => {
@@ -1609,7 +1618,7 @@ function sohbetFiltered(shaykhId){
       const cats = c.categories || [];
       if(v.category === SOHBET_UNCATEGORISED ? cats.length : !cats.includes(v.category)) return false;
     }
-    return matchesQuery(c, state.query);
+    return sohbetMatches(c, state.query);
   });
   const d = c => c.date || '';
   if(v.sort === 'title') items.sort((a, b) => a.c.titleArabic.localeCompare(b.c.titleArabic));
@@ -2241,6 +2250,13 @@ function label(txt, top){
 function renderResults(){
   const tab = state.tab;
   const q = state.query;
+
+  // ---- A sohbet room searches its own sohbets, inside its filters ----
+  if(q && tab.indexOf('sohbet-') === 0){
+    const s = shaykhOf(tab.slice('sohbet-'.length));
+    if(s) return backToSohbets() + `<div class="section-intro">${s.desc}</div>`
+               + label('Select a sohbet · اختر صحبة') + sohbetRoom(s);
+  }
 
   // ---- SEARCH MODE: search the whole app, from whichever tab you're on ----
   if(q){
