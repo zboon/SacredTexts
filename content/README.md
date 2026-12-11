@@ -183,8 +183,8 @@ One file per event, listed in `calendar/index.json` like any other piece. Copy a
 - `links` (optional): `[{ "label": "…", "url": "…" }]`, the full texts of the duʿāʾs and prayers named in `practices`, shown as "Full texts" under it.
   A link with `dua` (a file name in `content/duas/`) opens that text in the app's own styling, fetched only when tapped
   (and then kept by the service worker for offline); a link without it opens the URL. A `content/duas/` file is
-  `{ titleEnglish, blocks: [ {h}, {p}, {list: []}, {ar, tr, en} ] }`. SufiHub's texts are used with their permission on
-  condition that the credit shows at the foot of each page; the reader adds it. Check every Arabic line with the owner first.
+  `{ titleEnglish, blocks: [ {h}, {p}, {list: []}, {ar, tr, en} ] }`. Only use a text with the owner's permission, show the credit they
+  ask for at the foot (the reader adds "Source: naqshbandi.org"), and check every Arabic line with the owner first.
 - `verses` must be present (empty is fine); the loader requires it of every piece.
 - Hijri months are numbered 1 Muḥarram … 12 Dhū al-Ḥijja.
 - Never enter a date you cannot source. A wrong urs date shown to a congregation is worse than a missing one.

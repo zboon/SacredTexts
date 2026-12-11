@@ -5,31 +5,5 @@
     "month": 12,
     "day": 10
   },
-  "verses": [],
-  "practices": [
-    {
-      "when": "The day",
-      "do": [
-        "Ghusl, perfume and the Eid prayer. Say the Takbīr al-Tashrīq after each obligatory prayer through ʿAṣr on the 13th.",
-        "If you have the means, offer qurbān, even a small share, to revive the sunnah of Sayyidinā Ibrāhīm (as). Shaykh Muhammad ʿĀdil stressed this for anyone able.",
-        "After the khuṭba, 300 times each of Subḥāna-llāhi wa biḥamdih, Subḥāna-llāhi l-ʿAẓīm and Astaghfirullāh, dedicated to the deceased Muslims."
-      ]
-    }
-  ],
-  "practicesFrom": "SufiHub, Naqshbandi ʿAliyyah (Shaykh Muhammad ʿĀdil), Guide to the Month of Hajj; Eid Day Dhikr",
-  "links": [
-    {
-      "label": "Takbīr of Eid and Tashrīq",
-      "url": "https://drive.google.com/file/d/1Y0HN5CFn9IKSgYEGaXRmN5iKd2F-_zbn/view"
-    },
-    {
-      "label": "Ṣalāt al-Khuṣūma",
-      "url": "https://drive.google.com/file/d/1Ch8EQeEFQXO-QQERhJSd_O5bxqF8BbKt/view",
-      "dua": "khusoma-prayer"
-    },
-    {
-      "label": "Eid day dhikr",
-      "url": "https://drive.google.com/file/d/1qk6ECktcyqyuhYk70_ZLrQPQn_AXhoqC/view"
-    }
-  ]
+  "verses": []
 }
