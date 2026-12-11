@@ -34,10 +34,7 @@
     },
     {
       "label": "Ihdā (dedication)",
-      "url": "https://drive.google.com/file/d/13Mv4ZCIQERkjzLu626rEPkkxvH5gjqU8/view",
-      "img": [
-        "img/duas/13Mv4ZCI-1.webp"
-      ]
+      "url": "https://drive.google.com/file/d/13Mv4ZCIQERkjzLu626rEPkkxvH5gjqU8/view"
     },
     {
       "label": "New-moon sighting duʿāʾ",
@@ -50,44 +47,29 @@
     {
       "label": "The Saint of Rajab’s duʿāʾ",
       "url": "https://drive.google.com/file/d/185TeLMjJ0pJ8IHSz81vTv5bCmgIGGxmC/view",
-      "img": [
-        "img/duas/185TeLMj-1.webp"
-      ]
+      "dua": "saint-of-rajab"
     },
     {
       "label": "Ṣalāt Sunnat Rajab",
       "url": "https://drive.google.com/file/d/1L3AtS5euYuv4t74i6f3zY15G_zUFz51f/view",
-      "img": [
-        "img/duas/1L3AtS5e-1.webp"
-      ]
+      "dua": "sunnat-rajab"
     },
     {
       "label": "Duʿāʾ for the beginning of Rajab (Shaykh ʿAbd al-Qādir al-Jīlānī)",
-      "url": "https://drive.google.com/file/d/1yoEiLi9lP1654RMmAfI5B-8FsuwPOZpf/view",
-      "img": [
-        "img/duas/1yoEiLi9-1.webp"
-      ]
+      "url": "https://drive.google.com/file/d/1yoEiLi9lP1654RMmAfI5B-8FsuwPOZpf/view"
     },
     {
       "label": "Duʿāʾ for the beginning of Rajab (Sayyidinā ʿAlī)",
-      "url": "https://drive.google.com/file/d/19Rwd1RXBBOVT7qyMwNk8yZSLmTAWd_yz/view",
-      "img": [
-        "img/duas/19Rwd1RX-1.webp"
-      ]
+      "url": "https://drive.google.com/file/d/19Rwd1RXBBOVT7qyMwNk8yZSLmTAWd_yz/view"
     },
     {
       "label": "Rajab duʿāʾ (Imam Jaʿfar aṣ-Ṣādiq)",
-      "url": "https://drive.google.com/file/d/1pQk_8hETU-5ks-R4KBQaaAdRM17GGuWH/view",
-      "img": [
-        "img/duas/1pQk_8hE-1.webp"
-      ]
+      "url": "https://drive.google.com/file/d/1pQk_8hETU-5ks-R4KBQaaAdRM17GGuWH/view"
     },
     {
       "label": "Ṣalāt al-Khuṣūma",
       "url": "https://drive.google.com/file/d/13jXtZJqZHmxh4WnSo02F-W-1vmC4Avas/view",
-      "img": [
-        "img/duas/13jXtZJq-1.webp"
-      ]
+      "dua": "khusoma-prayer"
     }
   ]
 }

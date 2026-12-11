@@ -50,10 +50,7 @@
     {
       "label": "The supplication after each Yā-Sīn",
       "url": "https://drive.google.com/file/d/1dk3XS19_jbC9tjr5rJnkyzobwCbJfKNB/view",
-      "img": [
-        "img/duas/1dk3XS19-1.webp",
-        "img/duas/1dk3XS19-2.webp"
-      ]
+      "dua": "yasin-supplication"
     },
     {
       "label": "Grandshaykh’s Duʿāʾ al-Maʾthūr",
@@ -66,30 +63,22 @@
     {
       "label": "Ṣalāt al-Tasbīḥ",
       "url": "https://drive.google.com/file/d/1lSXSrtIJKOzkDxNfbmdvOi-VKpzP_WRa/view",
-      "img": [
-        "img/duas/1lSXSrtI-1.webp"
-      ]
+      "dua": "tasbih-prayer"
     },
     {
       "label": "Ṣalāt al-Shukr with Duʿāʾ al-Qunūt",
       "url": "https://drive.google.com/file/d/125JODWgpphh3h0bYvT_MVN1itTWqOfay/view",
-      "img": [
-        "img/duas/125JODWg-1.webp"
-      ]
+      "dua": "shukr-prayer"
     },
     {
       "label": "Ṣalāt al-Khayr, the 100 rakʿas",
       "url": "https://drive.google.com/file/d/1J2VnoZxkiPrvmBpbNvWCaJOjXknIaDpM/view",
-      "img": [
-        "img/duas/1J2VnoZx-1.webp"
-      ]
+      "dua": "khayr-prayer"
     },
     {
       "label": "Ṣalāt al-Khuṣūma",
       "url": "https://drive.google.com/file/d/1zxG-NYy5JiLBEh7IJCMGjRb4_28BAh-H/view",
-      "img": [
-        "img/duas/1zxG-NYy-1.webp"
-      ]
+      "dua": "khusoma-prayer"
     },
     {
       "label": "Mawlid texts (several versions)",
