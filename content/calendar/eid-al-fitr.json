@@ -5,5 +5,15 @@
     "month": 10,
     "day": 1
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The night before (the Night of Reward)",
+      "do": [
+        "The Prophet ﷺ did not sleep on this night. Whoever stands in worship in the nights before the two Eids, expecting reward, his heart will not die when other hearts die.",
+        "Pray nafl prayers, make as much worship as you can, and pray for all your needs."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org"
 }

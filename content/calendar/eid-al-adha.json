@@ -5,5 +5,16 @@
     "month": 12,
     "day": 10
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The day",
+      "do": [
+        "The Eid prayer is a confirmed sunnah, prayed in congregation (obligatory in the Ḥanafī school for those who must pray Jumuʿa). It is preferable to pray outdoors.",
+        "Do not eat before the prayer. Ghusl after Fajr, wear your best and perfume, go to the mosque early and on foot, and return by a different route.",
+        "It is a confirmed sunnah (wājib in the Ḥanafī school) for every adult Muslim to sacrifice at least one sheep or goat. It may be done after the prayer on the first day until sunset on the last of the two days after."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org"
 }

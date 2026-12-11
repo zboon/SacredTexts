@@ -5,5 +5,31 @@
     "month": 1,
     "day": 10
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The day",
+      "do": [
+        "Fast the day. Fast the day before or the day after as well.",
+        "Four sunnah rakʿas on the day, reciting Qul huwa llāhu aḥad eleven times after the Fātiḥa in each rakʿa.",
+        "The sunnah ghusl, and kohl."
+      ]
+    },
+    {
+      "when": "The duʿāʾ of ʿĀshūrāʾ",
+      "do": [
+        "Ḥasbunā-llāhu wa niʿma l-wakīl, niʿma l-mawlā wa niʿma n-naṣīr: seventy times.",
+        "Then, seven times: Ḥasbunā-llāhu mil'a l-mīzān wa muntahā l-ʿilm, wa mablagha r-riḍā, wa zīnatu l-ʿarsh, lā malja'a wa lā manjā mina-llāhi illā ilayh. Subḥāna-llāhi ʿadada sh-shafʿi wa l-ʿarsh, wa ʿadada kalimāti Rabbinā t-tāmmāti kullihā. As'aluka s-salāmata bi-raḥmatika yā Arḥama r-Rāḥimīn, wa lā ḥawla wa lā quwwata illā bi-llāhi l-ʿAliyyi l-ʿAẓīm. Wa huwa ḥasbī wa niʿma l-wakīl, niʿma l-mawlā wa niʿma n-naṣīr. Wa ṣalla-llāhu ʿalā Sayyidinā Muḥammadin wa ʿalā ālihi wa ṣaḥbihi ajmaʿīn."
+      ]
+    },
+    {
+      "when": "Before Maghrib",
+      "do": [
+        "About an hour before Maghrib, sit facing the qibla and finish the daily Adab of the Tarīqa. Then make tawassul through Sayyidinā al-Ḥusayn and the martyrs of Karbala.",
+        "After breaking the fast, dedicate the reward of your fast and daily awrād to the Prophet ﷺ.",
+        "Grandshaykh ʿAbdullah's practice was to make qurbān of two sheep on ʿĀshūrāʾ and give the meat to the poor and needy of the Tarīqa."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org"
 }

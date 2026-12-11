@@ -5,5 +5,15 @@
     "month": 1,
     "day": 1
   },
-  "verses": []
+  "verses": [],
+  "practices": [
+    {
+      "when": "The eve and the day",
+      "do": [
+        "Fast the last day of Dhū l-Ḥijja and the first day of Muḥarram. The Prophet ﷺ said that whoever does so completes a whole year's fasting in the previous year, and Allah gives him penance for fifty years (narrated from Ibn ʿAbbās).",
+        "Sunnah fasting runs through the first ten days of Muḥarram up to ʿĀshūrāʾ."
+      ]
+    }
+  ],
+  "practicesFrom": "Source: naqshbandi.org"
 }
