@@ -200,7 +200,7 @@
     return list[0].kind;
   }
   /* What is done on a holy day or night, as a fold-out under its row: a list of "when" headings, each with its steps. */
-  var SRC_CREDIT = 'Source: <a href="https://sufihub.com" target="_blank" rel="noopener noreferrer">SufiHub</a>, Tariqatul Naqshbandiyyatil ʿAliyyah (Shaykh Muhammad ʿĀdil). Used with their permission.';
+  var SRC_CREDIT = 'Source: <a href="https://sufihub.com" target="_blank" rel="noopener noreferrer">SufiHub</a>';
   /* A SufiHub dua or prayer opens as text in the app's own styling. Each is its own small file in content/duas/, fetched only
      when tapped (and then kept by the service worker for offline), so nothing here weighs on startup. */
   function duaBlocks(d){
