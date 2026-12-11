@@ -16,5 +16,11 @@
       ]
     }
   ],
-  "practicesFrom": "Source: naqshbandi.org"
+  "practicesFrom": "Source: naqshbandi.org",
+  "links": [
+    {
+      "label": "Takbīr of Eid",
+      "dua": "takbir-eid"
+    }
+  ]
 }

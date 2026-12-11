@@ -20,5 +20,11 @@
       ]
     }
   ],
-  "practicesFrom": "Source: naqshbandi.org"
+  "practicesFrom": "Source: naqshbandi.org",
+  "links": [
+    {
+      "label": "The Invocation of Rajab",
+      "dua": "rajab-invocation"
+    }
+  ]
 }
