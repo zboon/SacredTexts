@@ -11,10 +11,14 @@ const CONTENT_ROOT = 'content/';
 const CONTENT_SECTIONS = [];   // { folder, pieces }, in the order declared below
 const CONTENT_MAPS = [];       // { folder, map } — sections that are one object, not a list of pieces
 
-/* An empty array that loadContent() fills from content/<folder>/. */
-function contentSection(folder){
+/* An empty array that loadContent() fills from content/<folder>/.
+   lazy: true is for a section too big to fetch whole (the sohbets). Only its
+   catalog.json is loaded at start-up: one stub per piece, with the title,
+   shaykh, date and location but no verses. A piece's own file is fetched by
+   loadPiece() when it is opened. */
+function contentSection(folder, opts){
   const pieces = [];
-  CONTENT_SECTIONS.push({ folder, pieces });
+  CONTENT_SECTIONS.push({ folder, pieces, lazy: !!(opts && opts.lazy) });
   return pieces;
 }
 
@@ -27,7 +31,7 @@ const DALAIL_CHAPTERS    = contentSection('dalail');
 const LITANY_CHAPTERS    = contentSection('litanies');
 const SILSILA_CHAPTERS   = contentSection('silsila');
 const TURUQ_CHAPTERS     = contentSection('turuqs');
-const SOHBET_CHAPTERS    = contentSection('sohbets');
+const SOHBET_CHAPTERS    = contentSection('sohbets', { lazy: true });
 const ILAHI_CHAPTERS     = contentSection('ilahis');
 const QAWWALI_CHAPTERS   = contentSection('qawwalis');
 const NASHEED_CHAPTERS   = contentSection('nasheeds');
@@ -61,8 +65,9 @@ async function fetchJSON(path){
    arrived, so a failure can leave a section empty but never shift the
    positions the code relies on (the Dalāʾil days, the Aʿẓam and Istighfār
    days). Resolves with the section's error messages; none when it loaded. */
-async function loadSection({ folder, pieces }){
+async function loadSection({ folder, pieces, lazy }){
   const dir = CONTENT_ROOT + folder + '/';
+  if(lazy) return loadCatalog(dir, pieces);
   let names;
   try { names = await fetchJSON(dir + 'index.json'); }
   catch(e){ return [e.message]; }
@@ -75,6 +80,37 @@ async function loadSection({ folder, pieces }){
   });
   if(!errors.length) pieces.push(...results.map(r => r.value));
   return errors;
+}
+
+/* A lazy section: the catalog is one small file listing every piece. Each
+   becomes a stub that remembers its file (_file) until loadPiece() fills in
+   the verses. A catalog that fails to load leaves the section empty. */
+async function loadCatalog(dir, pieces){
+  let catalog;
+  try { catalog = await fetchJSON(dir + 'catalog.json'); }
+  catch(e){ return [e.message]; }
+  if(!Array.isArray(catalog)) return [dir + 'catalog.json: should be a list'];
+  const bad = catalog.findIndex(c => !c || typeof c.slug !== 'string' || typeof c.titleEnglish !== 'string');
+  if(bad !== -1) return [dir + 'catalog.json: entry ' + (bad + 1) + ' needs "slug" and "titleEnglish"'];
+  pieces.push(...catalog.map(c => Object.assign({ latin:true, prose:true, verses:[], _file: dir + c.slug + '.json' }, c)));
+  return [];
+}
+
+/* Fetches a lazy piece's own file into its stub, once. Resolves with the
+   piece, or null (and a notice) when the file can't be read. */
+async function loadPiece(piece){
+  if(!piece || !piece._file) return piece;
+  try {
+    const full = await fetchJSON(piece._file);
+    if(!isPiece(full)) throw new Error(piece._file + ': needs "titleEnglish" (text) and "verses" (a list)');
+    Object.assign(piece, full);
+    delete piece._file;
+    return piece;
+  } catch(e){
+    console.error('Content: ' + e.message);
+    showLoadNotice([e.message]);
+    return null;
+  }
 }
 
 /* The least a piece needs: search and the readers rely on both. */
@@ -1125,7 +1161,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v410';
+const APP_VERSION = 'v411';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -4130,6 +4166,12 @@ function openTuruq(n){
 }
 
 function openSohbet(n){
+  /* A sohbet's text is fetched the first time it is opened; once it is in,
+     this runs straight through like every other opener (reopen() relies on that). */
+  if(SOHBET_CHAPTERS[n] && SOHBET_CHAPTERS[n]._file){
+    loadPiece(SOHBET_CHAPTERS[n]).then(ok => { if(ok) openSohbet(n); });
+    return;
+  }
   document.documentElement.style.setProperty('--ar-size', (1.9*state.arScale)+'rem');
   document.documentElement.style.setProperty('--latin-scale', state.latinScale);
   const c = SOHBET_CHAPTERS[n];

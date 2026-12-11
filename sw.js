@@ -12,7 +12,7 @@
    page, its script and its styles stay in step.
    Everything else (fonts, images, icons, manifest) stays cache-first: it's
    large, it doesn't change, and it's what makes the app work with no signal. */
-const CACHE = 'sacredtexts-v410'; // bump this whenever you update index.html
+const CACHE = 'sacredtexts-v411'; // bump this whenever you update index.html
 const CORE = ['./', './index.html', './styles.css', './app.js', './survey.js', './calendar.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './fonts/UthmanicHafs.otf', './fonts/Amiri-Regular.woff', './fonts/Amiri-Bold.woff',
   './img/medallion.png', './img/header-bismillah.png'];
@@ -60,6 +60,9 @@ self.addEventListener('install', e => {
   );
 });
 
+/* Folders whose pieces are fetched when opened, not at install: see loadCatalog() in app.js. */
+const LAZY_FOLDERS = ['sohbets'];
+
 /* Every text listed in content/index.json (the section folders) and in each
    folder's index.json (its pieces), so the app works offline from the first
    visit. Best effort, unlike the shell above: a missing or broken text must
@@ -76,6 +79,13 @@ async function precacheContent(cache){
       if (!listing.ok) return;
       const names = await listing.clone().json();
       await cache.put(dir + 'index.json', listing);
+      /* A lazy folder (the sohbets, thousands of files) keeps only its
+         catalog; each piece is cached the first time it is opened. */
+      if (LAZY_FOLDERS.includes(folder)) {
+        const catalog = await get(dir + 'catalog.json');
+        if (catalog.ok) await cache.put(dir + 'catalog.json', catalog);
+        return;
+      }
       await Promise.allSettled(names.map(async name => {
         const resp = await get(dir + name + '.json');
         if (resp.ok) await cache.put(dir + name + '.json', resp);
