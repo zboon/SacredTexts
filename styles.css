@@ -832,6 +832,17 @@
   }
 
   .verses{max-width:640px;margin:0 auto;padding:1.2rem 1.1rem calc(env(safe-area-inset-bottom,0px) + 7rem)}
+  /* Wide screens: a reading column (sohbets, biographies, qasidas...) opens up to
+     56rem so a larger text size has room to wrap sensibly instead of piling up in
+     a phone-width box. The Book Version leaf (.ms-view) keeps its own sizing. */
+  @media (min-width:900px){
+    .verses:not(.ms-view){ max-width:56rem; --read-w:52rem; padding-left:2rem; padding-right:2rem }
+    .controls{ max-width:56rem }
+  }
+  @media (min-width:1400px){
+    .verses:not(.ms-view){ max-width:64rem; --read-w:60rem }
+    .controls{ max-width:64rem }
+  }
   /* Book Version: trim the trailing space so the reader can't scroll far past a
      leaf's end — the nav sits just below, and the bottom gap is limited so at
      most about a sixth of a screen shows under the current page. */
