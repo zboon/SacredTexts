@@ -1161,7 +1161,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v441';
+const APP_VERSION = 'v442';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -1192,17 +1192,13 @@ const SOHBET_SHAYKHS = [
    --navy/--maroon/... custom properties near the top of the stylesheet).
    Sections not yet built (silsila, turuqs, sohbets, biographies, ottoman)
    render a placeholder() until content is added — see renderResults(). */
-/* The sohbets are read in the Sohbet Archive, a separate site (repo:
-   abdulmajid1993/SohbetArchive), so the Sohbets tile and tab open it in a new
-   tab rather than a page of this app. Change the address here only. */
-const SOHBET_ARCHIVE_URL = 'https://abdulmajid1993.github.io/SohbetArchive/';
 
 const TABS = [
   { id:'mawlids',      label:'Mawlid',              ar:'الْموالد',                theme:'green'   },
   { id:'dalail',       label:'Dalāʾil al-Khayrāt',  ar:'دلائل الْخيرات',          theme:'navy'    },
   { id:'silsila',      label:'Naqshbandi Silsila',  ar:'السِّلْسِلَة النَّقْشَبَنْدِيَّة', theme:'maroon'  },
   { id:'turuqs',       label:'Turuqs',              ar:'الطُّرُق الصُّوفِيَّة',        theme:'teal'    },
-  { id:'sohbets',      label:'Sohbets',             ar:'الصُّحْبَة',               theme:'ochre',  href:SOHBET_ARCHIVE_URL },
+  { id:'sohbets',      label:'Sohbets',             ar:'الصُّحْبَة',               theme:'ochre' },
   { id:'praises',      label:'Qasidas',             ar:'القصائد',                 theme:'plum'    },
   { id:'biographies',  label:'Biographies',         ar:'التَّرَاجِم',              theme:'rust'    },
   { id:'ottoman',      label:'Ottoman History',     ar:'التَّارِيخ الْعُثْمَانِي',      theme:'indigo'  },
@@ -2105,7 +2101,7 @@ const HOME_CARDS = [
   { id:'dalail',      ar:'دلائل الْخيرات',                  en:'Dalāʾil al-Khayrāt', theme:'navy',    desc:'Imam al-Jazūlī’s book of blessings upon the Prophet ﷺ, divided for the week.' },
   { id:'silsila',     ar:'السِّلْسِلَة النَّقْشَبَنْدِيَّة',            en:'Naqshbandi Silsila', theme:'maroon',  desc:'The chain of transmission connecting the Naqshbandi masters, shaykh to shaykh, back to the Prophet ﷺ.' },
   { id:'turuqs',      ar:'الطُّرُق الصُّوفِيَّة',                  en:'Turuqs',             theme:'teal',    desc:'An introduction to the Sufi orders (ṭuruq) and their paths of devotion.' },
-  { id:'sohbets',     ar:'الصُّحْبَة',                        en:'Sohbets',            theme:'ochre',   href:SOHBET_ARCHIVE_URL, desc:'Talks and spiritual counsel from the shaykhs, for reflection and practice.' },
+  { id:'sohbets',     ar:'الصُّحْبَة',                        en:'Sohbets',            theme:'ochre',   desc:'Talks and spiritual counsel from the shaykhs, for reflection and practice.' },
   { id:'praises',     ar:'القصائد',                        en:'Qasidas',            theme:'plum',    desc:'Qasidas, ilahis and qawwalis.' },
   { id:'biographies', ar:'التَّرَاجِم',                       en:'Biographies',        theme:'rust',    desc:'Lives of the awliyā’ and scholars of the silsila, in brief.' },
   { id:'ottoman',     ar:'التَّارِيخ الْعُثْمَانِي',                en:'Ottoman History',    theme:'indigo',  desc:'The Ottoman caliphate’s history and its place in the transmission of the dīn.' },
@@ -2148,7 +2144,7 @@ function countLabel(id, n){
   if(id === 'ilahis') return n + (n === 1 ? ' ilahi' : ' ilahis');
   if(id === 'silsila') return n ? n + (n === 1 ? ' master' : ' masters') : 'Coming soon';
   if(id === 'turuqs') return n ? n + (n === 1 ? ' tariqa' : ' tariqas') : 'Coming soon';
-  if(id === 'sohbets') return 'Open the Sohbet Archive ↗';
+  if(id === 'sohbets') return n ? n.toLocaleString() + (n === 1 ? ' sohbet' : ' sohbets') : 'Coming soon';
   if(id === 'biographies') return n ? n + (n === 1 ? ' life' : ' lifes') : 'Coming soon';
   if(id === 'ottoman') return n ? n + (n === 1 ? ' chapter' : ' chapters') : 'Coming soon';
   if(id === 'more')    return 'More sections soon';
