@@ -96,6 +96,53 @@ async function loadCatalog(dir, pieces){
   return [];
 }
 
+/* Sohbet text arrives from the archive in paragraphs whose breaks often fall
+   mid-sentence. For display, heal those, then cut again at sentence ends into
+   cards of roughly even size (about EVEN_CARD characters), keeping the
+   speaker's own paragraph breaks where the size allows. The files are untouched. */
+const EVEN_CARD = 900, EVEN_CAP = 1400, EVEN_MIN = 500;
+const SENTENCE_END = /[.!?…]["”'’)\]]*$/;
+const NOT_A_STOP = /\b(Mr|Mrs|Ms|Dr|St|Prof|vs|etc|No|Hz|Sh|Hajj|Hajja)\.$/;
+function sentencesOf(text){
+  const out = [];
+  for(const part of text.split(/(?<=[.!?…]["”'’)\]]*)\s+(?=["“‘'(]?[A-Z0-9])/)){
+    if(out.length && NOT_A_STOP.test(out[out.length-1])) out[out.length-1] += ' ' + part;
+    else out.push(part);
+  }
+  return out;
+}
+function evenCards(verses){
+  const paras = [];
+  for(const v of verses){
+    const t = (v.ar || '').trim();
+    if(!t) continue;
+    if(paras.length && !SENTENCE_END.test(paras[paras.length-1])) paras[paras.length-1] += ' ' + t;
+    else paras.push(t);
+  }
+  let blocks = [];
+  for(const p of paras){
+    if(p.length <= EVEN_CAP){ blocks.push(p); continue; }
+    const s = sentencesOf(p), k = Math.ceil(p.length / EVEN_CARD);
+    let acc = 0, cur = [], g = 1;
+    for(const x of s){
+      cur.push(x); acc += x.length + 1;
+      if(g < k && acc >= g * p.length / k){ blocks.push(cur.join(' ')); cur = []; g++; }
+    }
+    if(cur.length) blocks.push(cur.join(' '));
+  }
+  const cards = [];
+  for(const b of blocks){
+    const last = cards.length - 1;
+    if(last >= 0 && cards[last].length < EVEN_MIN && cards[last].length + b.length + 2 <= EVEN_CAP) cards[last] += '\n\n' + b;
+    else cards.push(b);
+  }
+  if(cards.length > 1 && cards[cards.length-1].length < EVEN_MIN / 2){
+    const tail = cards.pop();
+    if(cards[cards.length-1].length + tail.length + 2 <= EVEN_CAP + EVEN_MIN) cards[cards.length-1] += '\n\n' + tail; else cards.push(tail);
+  }
+  return cards.map(ar => ({ ar, tr: '', en: '' }));
+}
+
 /* Fetches a lazy piece's own file into its stub, once. Resolves with the
    piece, or null (and a notice) when the file can't be read. */
 async function loadPiece(piece){
@@ -105,6 +152,7 @@ async function loadPiece(piece){
     if(!isPiece(full)) throw new Error(piece._file + ': needs "titleEnglish" (text) and "verses" (a list)');
     Object.assign(piece, full);
     delete piece._file;
+    if(piece.prose && piece.shaykh) piece.verses = evenCards(piece.verses);
     return piece;
   } catch(e){
     console.error('Content: ' + e.message);
