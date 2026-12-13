@@ -11,10 +11,14 @@ const CONTENT_ROOT = 'content/';
 const CONTENT_SECTIONS = [];   // { folder, pieces }, in the order declared below
 const CONTENT_MAPS = [];       // { folder, map } — sections that are one object, not a list of pieces
 
-/* An empty array that loadContent() fills from content/<folder>/. */
-function contentSection(folder){
+/* An empty array that loadContent() fills from content/<folder>/.
+   lazy: true is for a section too big to fetch whole (the sohbets). Only its
+   catalog.json is loaded at start-up: one stub per piece, with the title,
+   shaykh, date and location but no verses. A piece's own file is fetched by
+   loadPiece() when it is opened. */
+function contentSection(folder, opts){
   const pieces = [];
-  CONTENT_SECTIONS.push({ folder, pieces });
+  CONTENT_SECTIONS.push({ folder, pieces, lazy: !!(opts && opts.lazy) });
   return pieces;
 }
 
@@ -27,7 +31,7 @@ const DALAIL_CHAPTERS    = contentSection('dalail');
 const LITANY_CHAPTERS    = contentSection('litanies');
 const SILSILA_CHAPTERS   = contentSection('silsila');
 const TURUQ_CHAPTERS     = contentSection('turuqs');
-const SOHBET_CHAPTERS    = contentSection('sohbets');
+const SOHBET_CHAPTERS    = contentSection('sohbets', { lazy: true });
 const ILAHI_CHAPTERS     = contentSection('ilahis');
 const QAWWALI_CHAPTERS   = contentSection('qawwalis');
 const NASHEED_CHAPTERS   = contentSection('nasheeds');
@@ -61,8 +65,9 @@ async function fetchJSON(path){
    arrived, so a failure can leave a section empty but never shift the
    positions the code relies on (the Dalāʾil days, the Aʿẓam and Istighfār
    days). Resolves with the section's error messages; none when it loaded. */
-async function loadSection({ folder, pieces }){
+async function loadSection({ folder, pieces, lazy }){
   const dir = CONTENT_ROOT + folder + '/';
+  if(lazy) return loadCatalog(dir, pieces);
   let names;
   try { names = await fetchJSON(dir + 'index.json'); }
   catch(e){ return [e.message]; }
@@ -75,6 +80,37 @@ async function loadSection({ folder, pieces }){
   });
   if(!errors.length) pieces.push(...results.map(r => r.value));
   return errors;
+}
+
+/* A lazy section: the catalog is one small file listing every piece. Each
+   becomes a stub that remembers its file (_file) until loadPiece() fills in
+   the verses. A catalog that fails to load leaves the section empty. */
+async function loadCatalog(dir, pieces){
+  let catalog;
+  try { catalog = await fetchJSON(dir + 'catalog.json'); }
+  catch(e){ return [e.message]; }
+  if(!Array.isArray(catalog)) return [dir + 'catalog.json: should be a list'];
+  const bad = catalog.findIndex(c => !c || typeof c.slug !== 'string' || typeof c.titleEnglish !== 'string');
+  if(bad !== -1) return [dir + 'catalog.json: entry ' + (bad + 1) + ' needs "slug" and "titleEnglish"'];
+  pieces.push(...catalog.map(c => Object.assign({ latin:true, prose:true, verses:[], _file: dir + c.slug + '.json' }, c)));
+  return [];
+}
+
+/* Fetches a lazy piece's own file into its stub, once. Resolves with the
+   piece, or null (and a notice) when the file can't be read. */
+async function loadPiece(piece){
+  if(!piece || !piece._file) return piece;
+  try {
+    const full = await fetchJSON(piece._file);
+    if(!isPiece(full)) throw new Error(piece._file + ': needs "titleEnglish" (text) and "verses" (a list)');
+    Object.assign(piece, full);
+    delete piece._file;
+    return piece;
+  } catch(e){
+    console.error('Content: ' + e.message);
+    showLoadNotice([e.message]);
+    return null;
+  }
 }
 
 /* The least a piece needs: search and the readers rely on both. */
@@ -1125,7 +1161,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v442';
+const APP_VERSION = 'v444';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -1156,17 +1192,13 @@ const SOHBET_SHAYKHS = [
    --navy/--maroon/... custom properties near the top of the stylesheet).
    Sections not yet built (silsila, turuqs, sohbets, biographies, ottoman)
    render a placeholder() until content is added — see renderResults(). */
-/* The sohbets are read in the Sohbet Archive, a separate site (repo:
-   abdulmajid1993/SohbetArchive), so the Sohbets tile and tab open it in a new
-   tab rather than a page of this app. Change the address here only. */
-const SOHBET_ARCHIVE_URL = 'https://abdulmajid1993.github.io/SohbetArchive/';
 
 const TABS = [
   { id:'mawlids',      label:'Mawlid',              ar:'الْموالد',                theme:'green'   },
   { id:'dalail',       label:'Dalāʾil al-Khayrāt',  ar:'دلائل الْخيرات',          theme:'navy'    },
   { id:'silsila',      label:'Naqshbandi Silsila',  ar:'السِّلْسِلَة النَّقْشَبَنْدِيَّة', theme:'maroon'  },
   { id:'turuqs',       label:'Turuqs',              ar:'الطُّرُق الصُّوفِيَّة',        theme:'teal'    },
-  { id:'sohbets',      label:'Sohbets',             ar:'الصُّحْبَة',               theme:'ochre',  href:SOHBET_ARCHIVE_URL },
+  { id:'sohbets',      label:'Sohbets',             ar:'الصُّحْبَة',               theme:'ochre' },
   { id:'praises',      label:'Qasidas',             ar:'القصائد',                 theme:'plum'    },
   { id:'biographies',  label:'Biographies',         ar:'التَّرَاجِم',              theme:'rust'    },
   { id:'ottoman',      label:'Ottoman History',     ar:'التَّارِيخ الْعُثْمَانِي',      theme:'indigo'  },
@@ -1382,6 +1414,7 @@ function searchBox(atBottom){
 
 function updateSearch(val){
   state.query = val;
+  sohbetView.page = 1;
   const results = document.getElementById('results');
   if(results) results.innerHTML = renderResults() + versionTag();
 }
@@ -1457,7 +1490,7 @@ function turuqCards(){
   if(items.length === 0) return '';
   return items.map(({c,n})=>`
         <button class="qcard" onclick="openTuruq(${n})">
-          <span class="num">${toArNum(n+1)}</span>
+          <span class="num">${toArNum(pos || n+1)}</span>
           <span class="titles">
             <span class="t-ar"${c.latin ? ` style="font-family:'Crimson Pro',serif;direction:ltr;text-align:left"` : ''}>${c.titleArabic}</span>
             <span class="t-en">${c.titleEnglish}</span>
@@ -1489,15 +1522,10 @@ function sohbetsHub(){
   }).join('');
 }
 
-/* One shaykh's sohbets. Called with no argument (from search) it lists them
-   all. n stays the index into SOHBET_CHAPTERS, so bookmarks and openSohbet()
-   keep pointing at the right piece however the list is filtered. */
-function sohbetCards(shaykhId){
-  const items = SOHBET_CHAPTERS.map((c,n)=>({c,n}))
-    .filter(x => !shaykhId || x.c.shaykh === shaykhId)
-    .filter(x => matchesQuery(x.c, state.query));
-  if(items.length === 0) return '';
-  return items.map(({c,n})=>`
+/* One sohbet's card. n stays the index into SOHBET_CHAPTERS, so bookmarks and
+   openSohbet() keep pointing at the right piece however the list is filtered. */
+function sohbetCard({c,n}, pos){
+  return `
         <button class="qcard" onclick="openSohbet(${n})">
           <span class="num">${toArNum(n+1)}</span>
           <span class="titles">
@@ -1506,8 +1534,158 @@ function sohbetCards(shaykhId){
             <span class="t-meta">${sohbetMeta(c)}</span>
           </span>
           <span class="chev">›</span>
-        </button>` + hitList('h', n)).join('');
+        </button>` + hitList('h', n);
 }
+
+/* Called with no argument (from search) it lists every sohbet matching the
+   search. A shaykh's room uses sohbetRoom() instead, which adds the filters
+   and pages. */
+function sohbetCards(shaykhId){
+  const items = SOHBET_CHAPTERS.map((c,n)=>({c,n}))
+    .filter(x => !shaykhId || x.c.shaykh === shaykhId)
+    .filter(x => matchesQuery(x.c, state.query));
+  if(items.length === 0) return '';
+  /* Across the whole app a search shows the first few only: the room has the rest. */
+  return items.slice(0, shaykhId ? items.length : SOHBET_SEARCH_CAP).map(sohbetCard).join('')
+    + (!shaykhId && items.length > SOHBET_SEARCH_CAP
+        ? `<div class="hit-more">+${items.length - SOHBET_SEARCH_CAP} more sohbets: open a shaykh's room under Sohbets to see them all.</div>` : '');
+}
+const SOHBET_SEARCH_CAP = 20;
+
+/* ── A shaykh's room: filters, sort and pages ────────────────────
+   The same four filters as the Sohbet Archive (topic, year, location,
+   language) and its three sorts, 40 to a page. The choices are kept in
+   state, so coming back from a sohbet lands on the same page. */
+const SOHBET_PAGE_SIZE = 40;
+const SOHBET_UNDATED = '__undated__';
+const SOHBET_UNCATEGORISED = 'Uncategorised';
+/* A place that is also a country: filtering by it brings in its cities. */
+const SOHBET_LOCATION_GROUPS = { UK: ['UK', 'London', 'Sheffield', 'Glastonbury', 'Peckham Mosque'] };
+const SOHBET_LANGS = { en: 'English', de: 'German' };
+const sohbetView = { category:'', year:'', location:'', language:'', sort:'date-desc', page:1, open:false };
+
+const sohbetYear = c => c.date ? String(c.date).slice(0, 4) : SOHBET_UNDATED;
+const sohbetAttr = v => String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+/* The values each filter offers, from this shaykh's sohbets (cached: the
+   catalog doesn't change while the app is open). */
+const sohbetFacetCache = {};
+function sohbetFacets(shaykhId){
+  if(sohbetFacetCache[shaykhId]) return sohbetFacetCache[shaykhId];
+  const years = new Set(), locations = new Set(), languages = new Set(), categories = new Set();
+  for(const c of SOHBET_CHAPTERS){
+    if(c.shaykh !== shaykhId) continue;
+    years.add(sohbetYear(c));
+    locations.add(c.location || SOHBET_UNDATED);
+    languages.add(c.language || 'unknown');
+    if(!(c.categories && c.categories.length)) categories.add(SOHBET_UNCATEGORISED);
+    (c.categories || []).forEach(x => categories.add(x));
+  }
+  const lastIs = (end) => (a, b) => a === end ? 1 : b === end ? -1 : a.localeCompare(b);
+  return sohbetFacetCache[shaykhId] = {
+    years: [...years].sort((a, b) => a === SOHBET_UNDATED ? 1 : b === SOHBET_UNDATED ? -1 : b.localeCompare(a)),
+    locations: [...locations].sort(lastIs(SOHBET_UNDATED)),
+    languages: [...languages].sort(),
+    categories: [...categories].sort(lastIs(SOHBET_UNCATEGORISED)),
+  };
+}
+
+/* The title, as everywhere else, plus what the catalog knows: place, date, topics.
+   (A sohbet's text isn't loaded until it is opened, so it can't be searched here.) */
+function sohbetMatches(c, query){
+  if(!query) return true;
+  if(matchesQuery(c, query)) return true;
+  const q = normalize(query);
+  return !!q && normalize([c.location, c.date, ...(c.categories || [])].join(' ')).includes(q);
+}
+
+function sohbetFiltered(shaykhId){
+  const v = sohbetView;
+  const items = SOHBET_CHAPTERS.map((c,n)=>({c,n})).filter(({c}) => {
+    if(c.shaykh !== shaykhId) return false;
+    if(v.year && sohbetYear(c) !== v.year) return false;
+    if(v.location){
+      const loc = c.location || SOHBET_UNDATED, group = SOHBET_LOCATION_GROUPS[v.location];
+      if(group ? !group.includes(loc) : loc !== v.location) return false;
+    }
+    if(v.language && (c.language || 'unknown') !== v.language) return false;
+    if(v.category){
+      const cats = c.categories || [];
+      if(v.category === SOHBET_UNCATEGORISED ? cats.length : !cats.includes(v.category)) return false;
+    }
+    return sohbetMatches(c, state.query);
+  });
+  const d = c => c.date || '';
+  if(v.sort === 'title') items.sort((a, b) => a.c.titleArabic.localeCompare(b.c.titleArabic));
+  else if(v.sort === 'date-asc') items.sort((a, b) => (d(a.c) || '9').localeCompare(d(b.c) || '9'));   // undated last
+  else items.sort((a, b) => d(b.c).localeCompare(d(a.c)));                                              // undated last
+  return items;
+}
+
+function sohbetSelect(key, label, values, show){
+  const cur = sohbetView[key];
+  return `<label class="sf-field"><span class="sf-label">${label}</span>
+      <select class="sf-select" onchange="setSohbetFilter('${key}', this.value)">
+        <option value="">All</option>
+        ${values.map(x => `<option value="${sohbetAttr(x)}"${x === cur ? ' selected' : ''}>${show(x)}</option>`).join('')}
+      </select></label>`;
+}
+
+function sohbetRoom(s){
+  const v = sohbetView, f = sohbetFacets(s.id);
+  const items = sohbetFiltered(s.id);
+  const pages = Math.max(1, Math.ceil(items.length / SOHBET_PAGE_SIZE));
+  if(v.page > pages) v.page = pages;
+  if(v.page < 1) v.page = 1;
+  const from = (v.page - 1) * SOHBET_PAGE_SIZE;
+  const total = SOHBET_CHAPTERS.filter(c => c.shaykh === s.id).length;
+  const active = ['category','year','location','language'].filter(k => v[k]).length;
+  const count = items.length === total ? `${total.toLocaleString()} sohbets` : `${items.length.toLocaleString()} of ${total.toLocaleString()} sohbets`;
+
+  const filters = `
+    <div class="sf-panel" id="sf-panel"${v.open ? '' : ' hidden'}>
+      ${sohbetSelect('category', 'Topic', f.categories, x => x === SOHBET_UNCATEGORISED ? 'No topic recorded' : escHTML(x))}
+      ${sohbetSelect('year', 'Year', f.years, x => x === SOHBET_UNDATED ? 'Date unknown' : x)}
+      ${sohbetSelect('location', 'Location', f.locations, x => x === SOHBET_UNDATED ? 'Unrecorded' : escHTML(x))}
+      ${sohbetSelect('language', 'Language', f.languages, x => SOHBET_LANGS[x] || x)}
+      ${active ? `<button class="chip sf-clear" onclick="clearSohbetFilters()">Clear filters</button>` : ''}
+    </div>`;
+
+  const bar = `
+    <div class="sf-bar">
+      <button class="chip sf-toggle${active ? '' : ' off'}" onclick="toggleSohbetFilters()" aria-expanded="${v.open}" aria-controls="sf-panel">Filters${active ? ' · ' + active : ''}</button>
+      <label class="sf-sort">Sort
+        <select class="sf-select" onchange="setSohbetFilter('sort', this.value)">
+          ${[['date-desc','Newest first'],['date-asc','Oldest first'],['title','Title, A–Z']].map(([k,t]) => `<option value="${k}"${v.sort === k ? ' selected' : ''}>${t}</option>`).join('')}
+        </select></label>
+    </div>${filters}
+    <div class="sf-count" role="status">${count}</div>`;
+
+  if(!items.length) return bar + `<div class="sf-empty">No sohbets match${state.query ? ' this search and' : ''} these filters. Try clearing one.</div>`;
+  return bar + items.slice(from, from + SOHBET_PAGE_SIZE).map((x, i) => sohbetCard(x, from + i + 1)).join('') + sohbetPager(v.page, pages);
+}
+
+function sohbetPager(page, pages){
+  if(pages < 2) return '';
+  const b = (label, to, aria) => `<button class="chip sf-page-btn" onclick="setSohbetPage(${to})" aria-label="${aria}"${to === page ? ' disabled' : ''}>${label}</button>`;
+  return `<nav class="sf-pager" aria-label="Pages">
+      ${b('«', 1, 'First page')}${b('‹ Prev', page - 1 < 1 ? 1 : page - 1, 'Previous page')}
+      <span class="sf-page-of">Page ${page} of ${pages}</span>
+      ${b('Next ›', page + 1 > pages ? pages : page + 1, 'Next page')}${b('»', pages, 'Last page')}
+    </nav>`;
+}
+
+/* Redraw just the list, so the search box keeps its focus and text. */
+function refreshSohbetRoom(toTop){
+  const results = document.getElementById('results');
+  if(!results) return;
+  results.innerHTML = renderResults() + versionTag();
+  if(toTop) results.scrollIntoView({ block:'start' });
+}
+function setSohbetFilter(key, value){ sohbetView[key] = value; sohbetView.page = 1; refreshSohbetRoom(false); }
+function clearSohbetFilters(){ Object.assign(sohbetView, { category:'', year:'', location:'', language:'', page:1 }); refreshSohbetRoom(false); }
+function toggleSohbetFilters(){ sohbetView.open = !sohbetView.open; refreshSohbetRoom(false); }
+function setSohbetPage(p){ sohbetView.page = p; refreshSohbetRoom(true); }
 
 function backToSohbets(){
   return `<button class="back-link" onclick="selectTab('sohbets')">‹ Sohbets</button>`;
@@ -1923,7 +2101,7 @@ const HOME_CARDS = [
   { id:'dalail',      ar:'دلائل الْخيرات',                  en:'Dalāʾil al-Khayrāt', theme:'navy',    desc:'Imam al-Jazūlī’s book of blessings upon the Prophet ﷺ, divided for the week.' },
   { id:'silsila',     ar:'السِّلْسِلَة النَّقْشَبَنْدِيَّة',            en:'Naqshbandi Silsila', theme:'maroon',  desc:'The chain of transmission connecting the Naqshbandi masters, shaykh to shaykh, back to the Prophet ﷺ.' },
   { id:'turuqs',      ar:'الطُّرُق الصُّوفِيَّة',                  en:'Turuqs',             theme:'teal',    desc:'An introduction to the Sufi orders (ṭuruq) and their paths of devotion.' },
-  { id:'sohbets',     ar:'الصُّحْبَة',                        en:'Sohbets',            theme:'ochre',   href:SOHBET_ARCHIVE_URL, desc:'Talks and spiritual counsel from the shaykhs, for reflection and practice.' },
+  { id:'sohbets',     ar:'الصُّحْبَة',                        en:'Sohbets',            theme:'ochre',   desc:'Talks and spiritual counsel from the shaykhs, for reflection and practice.' },
   { id:'praises',     ar:'القصائد',                        en:'Qasidas',            theme:'plum',    desc:'Qasidas, ilahis and qawwalis.' },
   { id:'biographies', ar:'التَّرَاجِم',                       en:'Biographies',        theme:'rust',    desc:'Lives of the awliyā’ and scholars of the silsila, in brief.' },
   { id:'ottoman',     ar:'التَّارِيخ الْعُثْمَانِي',                en:'Ottoman History',    theme:'indigo',  desc:'The Ottoman caliphate’s history and its place in the transmission of the dīn.' },
@@ -1966,7 +2144,7 @@ function countLabel(id, n){
   if(id === 'ilahis') return n + (n === 1 ? ' ilahi' : ' ilahis');
   if(id === 'silsila') return n ? n + (n === 1 ? ' master' : ' masters') : 'Coming soon';
   if(id === 'turuqs') return n ? n + (n === 1 ? ' tariqa' : ' tariqas') : 'Coming soon';
-  if(id === 'sohbets') return 'Open the Sohbet Archive ↗';
+  if(id === 'sohbets') return n ? n.toLocaleString() + (n === 1 ? ' sohbet' : ' sohbets') : 'Coming soon';
   if(id === 'biographies') return n ? n + (n === 1 ? ' life' : ' lifes') : 'Coming soon';
   if(id === 'ottoman') return n ? n + (n === 1 ? ' chapter' : ' chapters') : 'Coming soon';
   if(id === 'more')    return 'More sections soon';
@@ -2067,6 +2245,13 @@ function renderResults(){
   const tab = state.tab;
   const q = state.query;
 
+  // ---- A sohbet room searches its own sohbets, inside its filters ----
+  if(q && tab.indexOf('sohbet-') === 0){
+    const s = shaykhOf(tab.slice('sohbet-'.length));
+    if(s) return backToSohbets() + `<div class="section-intro">${s.desc}</div>`
+               + label('Select a sohbet · اختر صحبة') + sohbetRoom(s);
+  }
+
   // ---- SEARCH MODE: search the whole app, from whichever tab you're on ----
   if(q){
     let html = '';
@@ -2149,9 +2334,9 @@ function renderResults(){
   if(tab.indexOf('sohbet-') === 0){
     const s = shaykhOf(tab.slice('sohbet-'.length));
     if(s){
-      const cards = sohbetCards(s.id);
+      const any = SOHBET_CHAPTERS.some(c => c.shaykh === s.id);
       return backToSohbets() + `<div class="section-intro">${s.desc}</div>`
-           + (cards ? label('Select a sohbet · اختر صحبة') + cards : placeholder(s.en));
+           + (any ? label('Select a sohbet · اختر صحبة') + sohbetRoom(s) : placeholder(s.en));
     }
   }
   if(tab === 'biographies') return sectionIntro('biographies') + (biographyCards() ? label('Select a life · اختر ترجمة') + biographyCards() : placeholder('Biographies'));
@@ -4214,6 +4399,12 @@ function openTuruq(n){
 }
 
 function openSohbet(n){
+  /* A sohbet's text is fetched the first time it is opened; once it is in,
+     this runs straight through like every other opener (reopen() relies on that). */
+  if(SOHBET_CHAPTERS[n] && SOHBET_CHAPTERS[n]._file){
+    loadPiece(SOHBET_CHAPTERS[n]).then(ok => { if(ok) openSohbet(n); });
+    return;
+  }
   document.documentElement.style.setProperty('--ar-size', (1.9*state.arScale)+'rem');
   document.documentElement.style.setProperty('--latin-scale', state.latinScale);
   const c = SOHBET_CHAPTERS[n];
