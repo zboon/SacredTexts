@@ -1161,7 +1161,7 @@ const MAWLID_COLLECTIONS = [
 
 /* Bumped with sw.js on every release. Shown small at the foot of the home page
    so you can tell at a glance which build a given phone is actually running. */
-const APP_VERSION = 'v444';
+const APP_VERSION = 'v445';
 /* Where the home-page feedback button sends corrections. Change to your address. */
 const FEEDBACK_EMAIL = 'zayd.boon@gmail.com';
 
@@ -2778,7 +2778,7 @@ function connectSession(code, role, opts){
       if(session.role !== 'follower') return;
       /* Note it even while paused — applyRemoteSpot records his place and
          then declines to move us. That way Resume lands on his current line. */
-      applyRemoteSpot(payload.kind, payload.idx, payload.verse, payload.frac);
+      applyRemoteSpot(payload.kind, payload.idx, payload.verse, payload.frac, payload.edge);
     });
     /* The leader's heartbeat. Any message would do, but he may sit still on
        one page for a long stretch, so he says so explicitly. */
@@ -3005,7 +3005,7 @@ function resumeFollowing(){
   if(at){
     applyRemoteNav(at.kind, at.idx);
     /* Come back to the leader's LINE, not just his chapter. */
-    if(typeof at.verse === 'number') spotGoTo(at.kind, at.idx, at.verse, at.frac);
+    if(typeof at.verse === 'number') spotGoTo(at.kind, at.idx, at.verse, at.frac, at.edge);
   }
   spotExpectedY = null;
   setSessionStatus('Following the leader.');
@@ -3057,12 +3057,34 @@ let spotLastSent = 0, spotLastVerse = -1, spotTimer = null;
    leader nudging the page a few lines inside one long verse still moves his
    followers. A fraction travels safely between devices where a pixel offset
    would not: font size, translation toggles and screen height all differ. */
-let spotLastFrac = -1;
+let spotLastFrac = -1, spotLastEdge = '';
 /* Where we last put a follower. Compared against the real scroll position to
    tell the app's own scrolling apart from the reader's — a timer can't, now
    that we scroll several times a second. */
 let spotExpectedY = null;
-const SPOT_PAD = 96;            /* matches topVisibleVerse's sticky-bar offset */
+/* The line shared between screens is the one at the CENTRE of the leader's
+   viewport, and a follower puts that same line at the centre of theirs. Top
+   anchoring made a taller or shorter screen see different text above and below
+   the line being read. */
+function spotAnchor(){ return Math.round(window.innerHeight / 2); }
+/* A screen scrolled to either end says so. Different screen heights mean the
+   centre line of a leader at the bottom is not the bottom for a follower on a
+   smaller one, so the end itself is sent and honoured. */
+function spotEdge(){
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  if(window.scrollY <= 4) return 'top';
+  if(window.scrollY >= max - 4 && max > 0) return 'end';
+  return '';
+}
+/* The study verse under the centre line. */
+function verseAtAnchor(){
+  const arts = document.querySelectorAll('main.verses article.verse[data-v]');
+  const y = spotAnchor();
+  for(let i=0;i<arts.length;i++){
+    if(arts[i].getBoundingClientRect().bottom > y) return +arts[i].dataset.v;
+  }
+  return arts.length ? +arts[arts.length-1].dataset.v : 0;
+}
 const SPOT_MS = 80;             /* mirror rate; was 900, then 120 */
 
 /* The element for a verse in whichever view is open. */
@@ -3103,17 +3125,19 @@ function spotScroll(fn){
   try { fn(); } finally { setTimeout(() => { spotProgrammatic = false; }, 700); }
 }
 
-function sendSpot(verse, frac){
+function sendSpot(verse, frac, edge){
   if(!session.channel || session.role !== 'leader' || !session.lastNav) return;
   session.dbgSent = (session.dbgSent || 0) + 1;
   frac = typeof frac === 'number' ? frac : 0;
+  edge = edge || '';
   /* Resend when the line changes, or when we have slid far enough within it
      to be worth a message. */
-  if(verse === spotLastVerse && Math.abs(frac - spotLastFrac) < 0.005) return;
+  if(verse === spotLastVerse && Math.abs(frac - spotLastFrac) < 0.005 && edge === spotLastEdge) return;
+  spotLastEdge = edge;
   spotLastVerse = verse; spotLastFrac = frac; spotLastSent = Date.now();
   const k = session.lastNav.kind, i = session.lastNav.idx;
   try { session.channel.send({ type:'broadcast', event:'spot',
-    payload:{ kind:k, idx:i, verse, frac, term: session.term } }); } catch(e){}
+    payload:{ kind:k, idx:i, verse, frac, edge, term: session.term } }); } catch(e){}
 }
 
 /* How far the viewport has travelled into the top visible verse. */
@@ -3144,10 +3168,10 @@ function currentSpot(){
      which checks the DOM instead, went on working. Hence the reported split:
      tapping a verse moved every follower, scrolling moved none. Same question,
      asked the same way, in both places now. */
-  const v = book ? topVisibleMsVerse() : topVisibleVerse();
+  const v = book ? topVisibleMsVerse() : verseAtAnchor();
   if(typeof v !== 'number' || v < 0) return null;
   /* A Book-Version leaf doesn't scroll, so there is no fraction to send. */
-  return { verse: v, frac: book ? 0 : spotFracOf(session.lastNav.kind, session.lastNav.idx, v) };
+  return { verse: v, frac: book ? 0 : spotFracOf(session.lastNav.kind, session.lastNav.idx, v), edge: book ? '' : spotEdge() };
 }
 
 /* sendSpot stays silent when the position hasn't changed, which is right for
@@ -3172,7 +3196,7 @@ function startSpotTicker(){
     }
     session.dbgWhy = '';
     session.dbgSpot = c.verse + '@' + (c.frac||0).toFixed(2);
-    sendSpot(c.verse, c.frac);
+    sendSpot(c.verse, c.frac, c.edge);
   }, 250);
 }
 function stopSpotTicker(){ if(spotTick){ clearInterval(spotTick); spotTick = null; } }
@@ -3182,7 +3206,7 @@ function sendSpotNow(){
   const c = currentSpot();
   if(!c) return;
   spotLastVerse = -1; spotLastFrac = -1;      /* past the no-change guard */
-  sendSpot(c.verse, c.frac);
+  sendSpot(c.verse, c.frac, c.edge);
 }
 
 function spotFracOf(kind, idx, n){
@@ -3190,7 +3214,7 @@ function spotFracOf(kind, idx, n){
   if(!el) return 0;
   const r = el.getBoundingClientRect();
   if(!r.height) return 0;
-  return Math.max(0, Math.min(1, (SPOT_PAD - r.top) / r.height));
+  return Math.max(0, Math.min(1, (spotAnchor() - r.top) / r.height));
 }
 
 /* Where the follower's page should sit right now, recomputed from the DOM
@@ -3199,10 +3223,13 @@ let spotTarget = null, spotAnim = null;
 
 function spotTargetY(){
   if(!spotTarget) return null;
+  const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  if(spotTarget.edge === 'end') return maxY;
+  if(spotTarget.edge === 'top') return 0;
   const el = verseEl(spotTarget.kind, spotTarget.idx, spotTarget.verse);
   if(!el) return null;
   const r = el.getBoundingClientRect();
-  return Math.max(0, window.scrollY + r.top + (spotTarget.frac || 0) * r.height - SPOT_PAD);
+  return Math.max(0, Math.min(maxY, window.scrollY + r.top + (spotTarget.frac || 0) * r.height - spotAnchor()));
 }
 
 /* Messages arrive in steps; the eye wants continuous motion. So rather than
@@ -3229,8 +3256,8 @@ function spotStep(){
   spotAnim = requestAnimationFrame(spotStep);
 }
 
-function spotGoTo(kind, idx, verse, frac){
-  spotTarget = { kind, idx, verse, frac: frac || 0 };
+function spotGoTo(kind, idx, verse, frac, edge){
+  spotTarget = { kind, idx, verse, frac: frac || 0, edge: edge || '' };
   if(!spotAnim) spotAnim = requestAnimationFrame(spotStep);
 }
 
@@ -3245,21 +3272,21 @@ function spotOnScroll(){
     if(session.role !== 'leader' || !session.lastNav) return;
     const c = currentSpot();
     if(!c) return;
-    sendSpot(c.verse, c.frac);
+    sendSpot(c.verse, c.frac, c.edge);
   }, wait);
 }
 
-function applyRemoteSpot(kind, idx, verse, frac){
+function applyRemoteSpot(kind, idx, verse, frac, edge){
   session.dbgRecv = (session.dbgRecv || 0) + 1;
   session.dbgLast = kind + ':' + idx + ':' + verse;
   /* Only meaningful if we're on the same piece; otherwise the nav event
      that brings us there will carry its own position. */
   if(!session.lastNav || session.lastNav.kind !== kind || session.lastNav.idx !== idx) return;
-  session.leaderAt = Object.assign({}, session.leaderAt || {}, { kind, idx, verse, frac });
+  session.leaderAt = Object.assign({}, session.leaderAt || {}, { kind, idx, verse, frac, edge: edge || '' });
   if(session.role !== 'follower' || session.paused) return;
   /* Track him continuously rather than only when he leaves our screen — the
      old "already on screen" test let a follower sit a whole page out of step. */
-  spotGoTo(kind, idx, verse, frac);
+  spotGoTo(kind, idx, verse, frac, edge);
 }
 
 /* A follower who scrolls away far enough that the leader's line has left the
@@ -3588,7 +3615,7 @@ function onNavigated(kind, idx){
 /* The banner lives on <body>, outside #app, so re-rendering never wipes it. */
 function renderSessionBanner(){
   let el = document.getElementById('session-banner');
-  if(!session.role){ if(el) el.remove(); return; }
+  if(!session.role){ if(el) el.remove(); const rb = document.getElementById('session-resume'); if(rb) rb.remove(); return; }
   if(!el){ el = document.createElement('div'); el.id = 'session-banner'; document.body.appendChild(el); }
   el.className = 'session-banner' + (session.paused && !session.leaderless ? ' paused' : '') + (session.leaderless ? ' open-mic' : '');
   const label = session.leaderless ? 'Mic open'
@@ -3606,6 +3633,16 @@ function renderSessionBanner(){
     ${(session.paused && !session.leaderless) ? `<button onclick="resumeFollowing()">Resume</button>` : ''}
     <button onclick="shareSession()" aria-label="Share this session">Share</button>
     <button onclick="leaveSession()">Leave</button>`;
+  /* A paused follower gets a large Resume at the foot of the screen, where a
+     thumb is, instead of only the small chip up in the banner. */
+  let bar = document.getElementById('session-resume');
+  const need = session.role === 'follower' && session.paused && !session.leaderless;
+  if(need && !bar){
+    bar = document.createElement('button'); bar.id = 'session-resume'; bar.type = 'button';
+    bar.className = 'session-resume'; bar.onclick = () => resumeFollowing();
+    bar.textContent = 'Resume following the leader';
+    document.body.appendChild(bar);
+  } else if(!need && bar){ bar.remove(); }
 }
 
 /* Tapping the banner's status shows the counters. Two people on two phones

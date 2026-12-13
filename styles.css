@@ -1487,6 +1487,14 @@
     user-select:text; -webkit-user-select:text;
   }
   .session-banner .txt.dbg{ font-size:.68rem; opacity:.75; font-variant-numeric:tabular-nums; }
+  .session-resume{
+    position:fixed; left:50%; transform:translateX(-50%); z-index:71;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    width:min(92vw, 24rem); padding:.95rem 1rem; border-radius:999px;
+    border:2px solid var(--gold); background:var(--green-deep); color:var(--paper);
+    font-size:1.05rem; font-weight:700; letter-spacing:.02em; cursor:pointer;
+    box-shadow:0 6px 24px rgba(0,0,0,.45);
+  }
   .session-banner button.mic{ background:var(--gold); color:var(--theme); }
   .session-banner button{
     border:none; background:rgba(243,236,216,.16); color:var(--paper);
