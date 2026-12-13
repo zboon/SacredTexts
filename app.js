@@ -1527,7 +1527,6 @@ function sohbetsHub(){
 function sohbetCard({c,n}, pos){
   return `
         <button class="qcard" onclick="openSohbet(${n})">
-          <span class="num">${toArNum(n+1)}</span>
           <span class="titles">
             <span class="t-ar"${c.latin ? ` style="font-family:'Crimson Pro',serif;direction:ltr;text-align:left"` : ''}>${c.titleArabic}</span>
             ${sameTitle(c.titleEnglish, c.titleArabic) ? '' : `<span class="t-en">${c.titleEnglish}</span>`}
@@ -4309,7 +4308,7 @@ function readerHTML(q, backOnclick, kind, idx){
             onclick="placeVerse(${idx},${n})"
             aria-label="${placedVerse(idx,n)?'Remove my place':'Mark my place here'}"
             title="${placedVerse(idx,n)?'Remove my place':'Mark my place here'}">${bookmarkIcon(placedVerse(idx,n))}</button>` : ''}
-          ${kind === 'g' ? '' : `<div class="v-num">${toArNum(verseNo(kind, idx, n))}</div>`}
+          ${(kind === 'g' || kind === 'h') ? '' : `<div class="v-num">${toArNum(verseNo(kind, idx, n))}</div>`}
           ${v.refrain?'<div class="refrain-note">Chorus · يُرَدَّد</div>':''}
           ${v.instruction?'<div class="instruction-note">Instruction · إِرْشَاد</div>':''}
           ${v.note?`<div class="v-note">${v.note}</div>`:''}
