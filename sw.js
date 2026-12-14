@@ -121,6 +121,10 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
 
+  /* Calendar data (Hijri dates, moon times) comes from other sites. The service worker must not keep
+     these: the app stores its own copy, and a cache-first copy here would freeze the dates. */
+  try { const h = new URL(req.url).hostname; if (h === 'api.aladhan.com' || h === 'aa.usno.navy.mil') return; } catch (_) {}
+
   /* The page itself: try the network, keep what comes back, fall back to the
      cache. A slow connection shouldn't mean a blank screen, so the network
      attempt gives up after 4 seconds and the cached shell is used instead. */

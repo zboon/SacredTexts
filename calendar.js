@@ -12,9 +12,11 @@
    both are given, because an urs is kept by the Hijri date. The year is optional; without
    it the date simply recurs every year.
 
-   Hijri dates for the grid are computed on the device (Intl's Umm al-Qura calendar, with
-   the tabular civil calendar as a fallback), so this needs no network. They can differ by
-   a day from a printed or locally sighted calendar; stored dates are never computed. */
+   Hijri dates and the moon are not calculated here. Dates come from AlAdhan.com (the method is the
+   reader's choice) and the moon's phase, rise, set and sunset from the U.S. Naval Observatory. Each
+   answer is kept on the device after the first load, so the calendar works offline. With nothing yet
+   stored and no network, the phone's built-in Umm al-Qura calendar stands in and is marked approximate.
+   Stored event dates are never computed. */
 (function(){
   var MONTHS = [
     ['Muḥarram','محرم'],['Ṣafar','صفر'],['Rabīʿ al-Awwal','ربيع الأول'],['Rabīʿ al-Thānī','ربيع الآخر'],
@@ -62,18 +64,16 @@
      choice (-1, 0 or +1) is kept on this device and applied everywhere a Hijri date is worked out. */
   var OFF_KEY = 'cal-offset', OFFSET = 0;
   try { var so = parseInt(localStorage.getItem(OFF_KEY), 10); if(so === -1 || so === 1) OFFSET = so; } catch(e){}
-  /* The reader's choices, kept on this device: how months are started, and where they are. */
-  var METHOD_KEY = 'cal-method', LOC_KEY = 'cal-loc', METHOD = 'uq', LOC = null;
+  /* The reader's choices, kept on this device: which calendar the dates follow, and where they are. */
+  var METHOD_KEY = 'cal-method', LOC_KEY = 'cal-loc', METHOD = 'UAQ', LOC = null;
   var METHODS = [
-    { id:'uq', name:'Umm al-Qura (Saudi)', note:'A fixed published table. Works without a location.' },
-    { id:'tr', name:'Turkey: Istanbul 2016 criteria', note:'A month starts if, anywhere on Earth before midnight UT, the moon is 8° from the sun and 5° high at sunset. Estimated here; Diyanet’s own published tables may differ by a day.' },
-    { id:'mabims', name:'MABIMS (Indonesia, Malaysia, Singapore, Brunei)', note:'Moon at least 3° high and 6.4° from the sun at your sunset. Needs your location.', loc:true },
-    { id:'conj', name:'New moon before local sunset', note:'A month starts the evening the new moon has already happened before your sunset. Needs your location.', loc:true },
-    { id:'vis', name:'Crescent visibility at your location', note:'A month starts when the new crescent is likely to be seen from where you are (Odeh criterion, estimated). The closest to local sighting. Needs your location.', loc:true }
+    { id:'UAQ', name:'Umm al-Qura (Saudi Arabia)', note:'The official Saudi calendar, a published table.' },
+    { id:'HJCoSA', name:'Saudi High Judicial Council', note:'The calendar of the High Judicial Council of Saudi Arabia.' },
+    { id:'DIYANET', name:'Diyanet (Turkey)', note:'The calendar of the Turkish Presidency of Religious Affairs.' },
+    { id:'MATHEMATICAL', name:'Mathematical (arithmetic)', note:'Pure arithmetic with no sighting, so it can run a day or two from a sighted calendar.' }
   ];
   try { var sm = localStorage.getItem(METHOD_KEY); if(METHODS.some(function(x){ return x.id === sm; })) METHOD = sm; } catch(e){}
   try { var sl = JSON.parse(localStorage.getItem(LOC_KEY) || 'null'); if(sl && isFinite(sl.lat) && isFinite(sl.lon)) LOC = sl; } catch(e){}
-  if(METHOD !== 'uq' && METHOD !== 'tr' && !LOC) METHOD = 'uq';
   var CITIES = [['London',51.5074,-0.1278,'Europe/London'],['Birmingham',52.4862,-1.8904,'Europe/London'],['Manchester',53.4808,-2.2426,'Europe/London'],['Glasgow',55.8642,-4.2518,'Europe/London'],
     ['Leicester',52.6369,-1.1398,'Europe/London'],['Bradford',53.796,-1.7594,'Europe/London'],['Dublin',53.3498,-6.2603,'Europe/Dublin'],['Paris',48.8566,2.3522,'Europe/Paris'],['Berlin',52.52,13.405,'Europe/Berlin'],
     ['Amsterdam',52.3676,4.9041,'Europe/Amsterdam'],['Madrid',40.4168,-3.7038,'Europe/Madrid'],['Rome',41.9028,12.4964,'Europe/Rome'],['Sarajevo',43.8563,18.4131,'Europe/Sarajevo'],['Tirana',41.3275,19.8187,'Europe/Tirane'],
@@ -89,13 +89,103 @@
     ['Chicago',41.8781,-87.6298,'America/Chicago'],['Houston',29.7604,-95.3698,'America/Chicago'],['Los Angeles',34.0522,-118.2437,'America/Los_Angeles'],['Toronto',43.6532,-79.3832,'America/Toronto'],
     ['Mexico City',19.4326,-99.1332,'America/Mexico_City'],['São Paulo',-23.5505,-46.6333,'America/Sao_Paulo']];
   function methodName(id){ for(var i = 0; i < METHODS.length; i++) if(METHODS[i].id === id) return METHODS[i].name; return ''; }
-  function hijriOf(date){
-    var d = OFFSET ? addDays(date, OFFSET) : date;
-    if(METHOD !== 'uq' && (METHOD === 'tr' || LOC)){
-      var r = hijriBy(METHOD, LOC || {}, d.getFullYear(), d.getMonth() + 1, d.getDate());
-      if(r) return r;
+  /* ---- data from the network, kept on the device ---- */
+  var HC = {}, MC = {}, BUSY = {}, FAILED = {}, QUEUE = [], RUNNING = 0, TICK = null;
+  var MOON_KEY = 'cal-moon', API_H = 'https://api.aladhan.com/v1/gToHCalendar/', API_M = 'https://aa.usno.navy.mil/api/rstt/oneday';
+  var DEFAULT_PLACE = { lat:21.39, lon:39.86, tz:'Asia/Riyadh' };          /* Mecca, for the phase when no location is set */
+  function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  MC = lsGet(MOON_KEY) || {};
+  function queue(key, url, done){
+    if(BUSY[key] || (FAILED[key] && Date.now() - FAILED[key] < 30000)) return;
+    BUSY[key] = 1; QUEUE.push([key, url, done]); pump();
+  }
+  function pump(){
+    while(RUNNING < 3 && QUEUE.length){
+      (function(j){
+        RUNNING++;
+        fetch(j[1]).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+          .then(function(d){ j[2](d); delete FAILED[j[0]]; })
+          .catch(function(){ FAILED[j[0]] = Date.now(); })
+          .then(function(){ delete BUSY[j[0]]; RUNNING--; pump(); changed(); });
+      })(QUEUE.shift());
     }
-    return rawHijri(d);
+  }
+  function hkey(y, m){ return METHOD + '|' + y + '-' + m; }
+  /* A Gregorian month of Hijri dates from AlAdhan, as [[y, m, d], …] by day of the month. */
+  function ensureMonth(y, m){
+    var k = hkey(y, m);
+    if(HC[k]) return HC[k];
+    var saved = lsGet('cal-h-' + k);
+    if(saved && saved.length >= 28){ HC[k] = saved; return saved; }
+    queue(k, API_H + m + '/' + y + '?calendarMethod=' + METHOD, function(d){
+      var arr = [];
+      d.data.forEach(function(x){ arr[parseInt(x.gregorian.date, 10) - 1] = [+x.hijri.year, +x.hijri.month.number, +x.hijri.day]; });
+      if(arr.length < 28) throw 0;
+      for(var i = 0; i < arr.length; i++) if(!arr[i]) throw 0;
+      HC[k] = arr; lsSet('cal-h-' + k, arr);
+    });
+    return null;
+  }
+  function hijriOf(date){
+    var d = OFFSET ? addDays(date, OFFSET) : date, a = ensureMonth(d.getFullYear(), d.getMonth() + 1);
+    var e = a && a[d.getDate() - 1];
+    return e ? { y:e[0], m:e[1], d:e[2] } : rawHijri(d);
+  }
+  function isExact(date){ var d = OFFSET ? addDays(date, OFFSET) : date; return !!HC[hkey(d.getFullYear(), d.getMonth() + 1)]; }
+
+  /* The moon and sun for a day at a place, from the U.S. Naval Observatory:
+     { name, lit (% lit), p (0 new … .5 full), rise, set (moon), sunrise, sunset } with times as "HH:MM" local. */
+  function place(){ return LOC && typeof LOC.lat === 'number' ? LOC : DEFAULT_PLACE; }
+  function tzHours(tz, date){
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', { timeZone:tz, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric' }).formatToParts(date)
+        .forEach(function(x){ p[x.type] = +x.value; });
+      return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(date.getTime() / 60000) * 60000) / 900000) / 4;
+    } catch(e){ return -date.getTimezoneOffset() / 60; }
+  }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function moonDay(date){
+    var pl = place(), ymd = date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    var k = pl.lat.toFixed(2) + ',' + pl.lon.toFixed(2) + '|' + ymd;
+    if(MC[k]) return MC[k];
+    queue('m|' + k, API_M + '?date=' + ymd + '&coords=' + pl.lat.toFixed(2) + ',' + pl.lon.toFixed(2) + '&tz=' + tzHours(pl.tz || 'UTC', date), function(j){
+      var d = j.properties.data, f = parseFloat(d.fracillum) / 100, nm = d.curphase || '';
+      function t(arr, ph){ var x = (arr || []).filter(function(y){ return y.phen === ph; })[0]; return x ? x.time : ''; }
+      if(!isFinite(f)) throw 0;
+      var base = Math.acos(Math.max(-1, Math.min(1, 1 - 2 * f))) / (2 * Math.PI);
+      MC[k] = { name:nm, lit:Math.round(f * 100), p:/Waning|Last/i.test(nm) ? 1 - base : base,
+        rise:t(d.moondata, 'Rise'), set:t(d.moondata, 'Set'), sunrise:t(d.sundata, 'Rise'), sunset:t(d.sundata, 'Set') };
+      var keys = Object.keys(MC);
+      if(keys.length > 80){ keys.slice(0, keys.length - 80).forEach(function(x){ delete MC[x]; }); }
+      lsSet(MOON_KEY, MC);
+    });
+    return null;
+  }
+  function moonInfo(date){ return moonDay(date); }
+  /* When an answer arrives, the screen that is showing is redrawn (the calendar, or the strip on the home page). */
+  function changed(){ if(TICK) return; TICK = setTimeout(function(){ TICK = null; refresh(); }, 250); }
+  function refresh(){
+    try {
+      if(st && document.getElementById('cal-root')){
+        var a = document.activeElement;
+        if(a && a.tagName === 'INPUT') return;
+        var mid = addDays(st.first, 14), t = itoday(), th = hijriOf(t);
+        setMonthFrom(addDays(mid, -(hijriOf(mid).d - 1)));
+        if(st.view === 'today' || st.view === 'moon') st.sel = (st.y === th.y && st.m === th.m) ? th.d - 1 : 0;
+        if(st.sel >= st.len) st.sel = st.len - 1;
+        render();
+        return;
+      }
+      var b = document.querySelector('.cal-banner'), s2 = document.querySelector('.cal-strip');
+      if((b || s2) && typeof window.calendarStripHTML === 'function'){
+        var tmp = document.createElement('div'); tmp.innerHTML = window.calendarStripHTML();
+        var nb = tmp.querySelector('.cal-banner'), ns = tmp.querySelector('.cal-strip');
+        if(b && nb) b.replaceWith(nb);
+        if(s2 && ns) s2.replaceWith(ns);
+      }
+    } catch(e){}
   }
   function gText(g){ return g.getDate() + ' ' + GMON[g.getMonth()] + ' ' + g.getFullYear(); }
   function hText(h, withYear){ return h.d + ' ' + MONTHS[h.m - 1][0] + (withYear === false ? '' : ' ' + h.y + ' AH'); }
@@ -177,10 +267,10 @@
     try {
       if(LOC && typeof LOC.lat === 'number'){
         var p = {}, now = new Date();
-        new Intl.DateTimeFormat('en-CA', { timeZone:LOC.tz || undefined, year:'numeric', month:'numeric', day:'numeric' }).formatToParts(now).forEach(function(x){ p[x.type] = +x.value; });
-        var ss = sunsetJD(p.year, p.month, p.day, LOC.lat, LOC.lon);
-        if(ss && now.getTime() / 86400000 + 2440587.5 >= ss) return addDays(noon(p.year, p.month - 1, p.day), 1);
-        return noon(p.year, p.month - 1, p.day);
+        new Intl.DateTimeFormat('en-CA', { timeZone:LOC.tz || undefined, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric' }).formatToParts(now).forEach(function(x){ p[x.type] = +x.value; });
+        var civil = noon(p.year, p.month - 1, p.day), rec = moonDay(civil);
+        if(rec && rec.sunset){ var hm = rec.sunset.split(':'); if(p.hour * 60 + p.minute >= (+hm[0]) * 60 + (+hm[1])) return addDays(civil, 1); }
+        return civil;
       }
     } catch(e){}
     return t;
@@ -290,197 +380,6 @@
     return h;
   }
   /* ---- moon ---- */
-  /* ASTRO-START
-     Sun and moon positions, rise and set times, and new moons, after Meeus, "Astronomical Algorithms"
-     (ch. 12-13, 25, 47-49), trimmed to the terms that matter here. Good to a few minutes for times and a
-     few hundredths of a degree for positions. Nothing here needs a network. */
-  var LUN_L = [[0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
-    [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],[4,0,-1,0,10675],
-    [0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],[2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],[2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],
-    [0,1,-2,0,-2689],[2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],[0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],
-    [2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],[2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],[2,1,-2,0,691],[2,-1,0,-2,596],
-    [4,0,1,0,549],[0,0,4,0,537],[4,-1,0,0,520],[1,0,-2,0,-487],[2,1,0,-2,-399],[0,0,2,-2,-381],[1,1,1,0,351],[3,0,-2,0,-340],[4,0,-3,0,330],[2,-1,2,0,327],
-    [0,2,1,0,-323],[1,1,-1,0,299],[2,0,3,0,294]];
-  var LUN_B = [[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],
-    [2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200],[2,1,0,-1,-3359],[2,-1,-1,1,2463],[2,-1,0,1,2211],[2,-1,-1,-1,2065],
-    [0,1,-1,-1,-1870],[4,0,-1,-1,1828],[0,1,0,1,-1794],[0,0,0,3,-1749],[0,1,-1,1,-1565],[1,0,0,1,-1491],[0,1,1,1,-1475],[0,1,1,-1,-1410],[0,1,0,-1,-1344],
-    [1,0,0,-1,-1335],[0,0,3,1,1107],[4,0,0,-1,1021],[4,0,-1,1,833]];
-  var LUN_R = [[0,0,1,0,-20905355],[2,0,-1,0,-3699111],[2,0,0,0,-2955968],[0,0,2,0,-569925],[0,1,0,0,48888],[0,0,0,2,-3149],[2,0,-2,0,246158],[2,-1,-1,0,-152138],
-    [2,0,1,0,-170733],[2,-1,0,0,-204586],[0,1,-1,0,-129620],[1,0,0,0,108743],[0,1,1,0,104755],[2,0,0,-2,10321],[0,0,1,-2,79661],[4,0,-1,0,-34782],[0,0,3,0,-23210],
-    [4,0,-2,0,-21636],[2,1,-1,0,24208],[2,1,0,0,30824],[1,0,-1,0,-8379],[1,1,0,0,-16675],[2,-1,1,0,-12831],[2,0,2,0,-10445],[4,0,0,0,-11650],[2,0,-3,0,14403]];
-  function rad(x){ return x * Math.PI / 180; }
-  function deg(x){ return x * 180 / Math.PI; }
-  function norm360(x){ return ((x % 360) + 360) % 360; }
-  function moonPos(jd){
-    var T = (jd + 69 / 86400 - 2451545) / 36525, T2 = T * T;
-    var Lm = 218.3164477 + 481267.88123421 * T - 0.0015786 * T2, D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T2,
-        M = 357.5291092 + 35999.0502909 * T - 0.0001536 * T2, Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T2,
-        F = 93.2720950 + 483202.0175233 * T - 0.0036539 * T2, E = 1 - 0.002516 * T - 0.0000074 * T2,
-        A1 = 119.75 + 131.849 * T, A2 = 53.09 + 479264.290 * T, A3 = 313.45 + 481266.484 * T;
-    function sum(tab, fn){
-      var s = 0;
-      for(var i = 0; i < tab.length; i++){
-        var t = tab[i], ef = Math.abs(t[1]) === 1 ? E : (Math.abs(t[1]) === 2 ? E * E : 1);
-        s += t[4] * ef * fn(rad(t[0] * D + t[1] * M + t[2] * Mp + t[3] * F));
-      }
-      return s;
-    }
-    var sl = sum(LUN_L, Math.sin) + 3958 * Math.sin(rad(A1)) + 1962 * Math.sin(rad(Lm - F)) + 318 * Math.sin(rad(A2));
-    var sb = sum(LUN_B, Math.sin) - 2235 * Math.sin(rad(Lm)) + 382 * Math.sin(rad(A3)) + 175 * Math.sin(rad(A1 - F)) + 175 * Math.sin(rad(A1 + F)) + 127 * Math.sin(rad(Lm - Mp)) - 115 * Math.sin(rad(Lm + Mp));
-    var sr = sum(LUN_R, Math.cos);
-    var inc = 180 - D - 6.289 * Math.sin(rad(Mp)) + 2.100 * Math.sin(rad(M)) - 1.274 * Math.sin(rad(2 * D - Mp)) - 0.658 * Math.sin(rad(2 * D)) - 0.214 * Math.sin(rad(2 * Mp)) - 0.110 * Math.sin(rad(D));
-    var om = 125.04 - 1934.136 * T;
-    return { lon: norm360(Lm + sl / 1e6 - 0.00478 * Math.sin(rad(om))), lat: sb / 1e6, dist: 385000.56 + sr / 1000, T: T, lit: (1 + Math.cos(rad(inc))) / 2, D: D, om: om };
-  }
-  function sunPos(jd){
-    var T = (jd + 69 / 86400 - 2451545) / 36525, L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T, M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
-    var C = (1.914602 - 0.004817 * T) * Math.sin(rad(M)) + (0.019993 - 0.000101 * T) * Math.sin(rad(2 * M)) + 0.000289 * Math.sin(rad(3 * M));
-    var om = 125.04 - 1934.136 * T;
-    return { lon: norm360(L0 + C - 0.00569 - 0.00478 * Math.sin(rad(om))), T: T, om: om };
-  }
-  function eclToEq(lon, lat, T, om){
-    var eps = rad(23.439291 - 0.0130042 * T + 0.00256 * Math.cos(rad(om))), l = rad(lon), b = rad(lat);
-    return { ra: norm360(deg(Math.atan2(Math.sin(l) * Math.cos(eps) - Math.tan(b) * Math.sin(eps), Math.cos(l)))),
-             dec: deg(Math.asin(Math.sin(b) * Math.cos(eps) + Math.cos(b) * Math.sin(eps) * Math.sin(l))) };
-  }
-  function lstDeg(jd, lonE){
-    var T = (jd - 2451545) / 36525;
-    return norm360(280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T * T - T * T * T / 38710000 + lonE);
-  }
-  function altOf(ra, dec, lst, lat){
-    var H = rad(lst - ra);
-    return deg(Math.asin(Math.sin(rad(lat)) * Math.sin(rad(dec)) + Math.cos(rad(lat)) * Math.cos(rad(dec)) * Math.cos(H)));
-  }
-  /* Sun and moon as seen from a place at a moment (lat north, lon east, degrees). */
-  function skyAt(jd, lat, lon){
-    var mp = moonPos(jd), sp = sunPos(jd), me = eclToEq(mp.lon, mp.lat, mp.T, mp.om), se = eclToEq(sp.lon, 0, sp.T, sp.om), lst = lstDeg(jd, lon);
-    var par = deg(Math.asin(6378.14 / mp.dist)), mAlt = altOf(me.ra, me.dec, lst, lat), sAlt = altOf(se.ra, se.dec, lst, lat);
-    var cosE = Math.sin(rad(se.dec)) * Math.sin(rad(me.dec)) + Math.cos(rad(se.dec)) * Math.cos(rad(me.dec)) * Math.cos(rad(se.ra - me.ra));
-    return { moonAlt: mAlt, moonAltTopo: mAlt - par * Math.cos(rad(mAlt)), sunAlt: sAlt, par: par, elong: deg(Math.acos(Math.max(-1, Math.min(1, cosE)))), lit: mp.lit, moon: me, sun: se };
-  }
-  /* The moments in a day (a JD at its local midnight-ish start) when an altitude crosses a level. */
-  function crossings(fn, t0, hours){
-    var out = [], step = 10 / 1440, n = Math.ceil(hours * 6), prev = fn(t0);
-    for(var i = 1; i <= n; i++){
-      var t1 = t0 + i * step, cur = fn(t1);
-      if((prev < 0) !== (cur < 0)){
-        var a = t1 - step, b = t1;
-        for(var k = 0; k < 22; k++){ var m = (a + b) / 2; if((fn(m) < 0) === (prev < 0)) a = m; else b = m; }
-        out.push({ t: (a + b) / 2, rising: cur >= 0 });
-      }
-      prev = cur;
-    }
-    return out;
-  }
-  function dayStartJD(y, m, d, lon){ return Date.UTC(y, m - 1, d) / 86400000 + 2440587.5 - lon / 360; } /* about local midnight */
-  function sunAltAt(jd, lat, lon){ var sp = sunPos(jd), se = eclToEq(sp.lon, 0, sp.T, sp.om); return altOf(se.ra, se.dec, lstDeg(jd, lon), lat); }
-  function sunEvents(y, m, d, lat, lon){
-    var t0 = dayStartJD(y, m, d, lon), ev = crossings(function(t){ return sunAltAt(t, lat, lon) + 0.8333; }, t0, 24), r = {};
-    ev.forEach(function(e){ if(e.rising){ if(!r.rise) r.rise = e.t; } else if(!r.set) r.set = e.t; });
-    return r;
-  }
-  function moonEvents(y, m, d, lat, lon){
-    var t0 = dayStartJD(y, m, d, lon), ev = crossings(function(t){ var s = skyAt(t, lat, lon); return s.moonAlt - (0.7275 * s.par - 0.5667); }, t0, 24), r = {};
-    ev.forEach(function(e){ if(e.rising){ if(!r.rise) r.rise = e.t; } else if(!r.set) r.set = e.t; });
-    return r;
-  }
-  /* Meeus ch. 49: the instant of the new moon number k (k = 0 is January 2000), in JD (UT). */
-  function newMoonJD(k){
-    var T = k / 1236.85, E = 1 - 0.002516 * T - 0.0000074 * T * T;
-    var JDE = 2451550.09766 + 29.530588861 * k + 0.00015437 * T * T - 0.00000015 * T * T * T + 0.00000000073 * T * T * T * T;
-    var M = 2.5534 + 29.10535670 * k - 0.0000014 * T * T - 0.00000011 * T * T * T, Mp = 201.5643 + 385.81693528 * k + 0.0107582 * T * T + 0.00001238 * T * T * T - 0.000000058 * T * T * T * T,
-        F = 160.7108 + 390.67050284 * k - 0.0016118 * T * T - 0.00000227 * T * T * T + 0.000000011 * T * T * T * T, O = 124.7746 - 1.56375588 * k + 0.0020672 * T * T + 0.00000215 * T * T * T;
-    function s(x){ return Math.sin(rad(x)); }
-    var c = -0.40720 * s(Mp) + 0.17241 * E * s(M) + 0.01608 * s(2 * Mp) + 0.01039 * s(2 * F) + 0.00739 * E * s(Mp - M) - 0.00514 * E * s(Mp + M) + 0.00208 * E * E * s(2 * M)
-      - 0.00111 * s(Mp - 2 * F) - 0.00057 * s(Mp + 2 * F) + 0.00056 * E * s(2 * Mp + M) - 0.00042 * s(3 * Mp) + 0.00042 * E * s(M + 2 * F) + 0.00038 * E * s(M - 2 * F)
-      - 0.00024 * E * s(2 * Mp - M) - 0.00017 * s(O) - 0.00007 * s(Mp + 2 * M) + 0.00004 * s(2 * Mp - 2 * F) + 0.00004 * s(3 * M) + 0.00003 * s(Mp + M - 2 * F)
-      + 0.00003 * s(2 * Mp + 2 * F) - 0.00003 * s(Mp + M + 2 * F) + 0.00003 * s(Mp - M + 2 * F) - 0.00002 * s(Mp - M - 2 * F) - 0.00002 * s(3 * Mp + M) + 0.00002 * s(4 * Mp);
-    var A = [299.77 + 0.107408 * k - 0.009173 * T * T, 251.88 + 0.016321 * k, 251.83 + 26.651886 * k, 349.42 + 36.412478 * k, 84.66 + 18.206239 * k, 141.74 + 53.303771 * k, 207.14 + 2.453732 * k,
-      154.84 + 7.306860 * k, 34.52 + 27.261239 * k, 207.19 + 0.121824 * k, 291.34 + 1.844379 * k, 161.72 + 24.198154 * k, 239.56 + 25.513099 * k, 331.55 + 3.592518 * k];
-    var co = [0.000325, 0.000165, 0.000164, 0.000126, 0.00011, 0.000062, 0.00006, 0.000056, 0.000047, 0.000042, 0.00004, 0.000037, 0.000035, 0.000023], add = 0;
-    for(var i = 0; i < 14; i++) add += co[i] * s(A[i]);
-    return JDE + c + add - 69 / 86400;
-  }
-  
-  /* ---- Hijri months by method ----
-     Each new moon starts one Hijri month; the method decides which evening the month is declared on
-     (the day after that evening is the 1st). Month numbers are tied to the new moon of June 2026
-     (Muharram 1448), so every method uses the same numbering and differs only by a day. */
-  var K_REF = 327, HIJRI_BASE = 1448 * 12;
-  function dayNumOf(y, m, d){ return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
-  function ymdOfDay(dn){ var t = new Date(dn * 86400000); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; }
-  function civilDayOfJD(jd, tz){
-    var t = new Date((jd - 2440587.5) * 86400000);
-    try {
-      var o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(t).forEach(function(p){ if(p.type !== 'literal') o[p.type] = parseInt(p.value, 10); });
-      return dayNumOf(o.year, o.month, o.day);
-    } catch(e){ return dayNumOf(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); }
-  }
-  function sunsetJD(y, m, d, lat, lon){
-    var a = dayStartJD(y, m, d, lon) + 0.5, b = a + 0.5;            /* local noon to local midnight */
-    if(sunAltAt(a, lat, lon) + 0.8333 < 0 || sunAltAt(b, lat, lon) + 0.8333 > 0) return null;   /* polar day or night */
-    for(var i = 0; i < 24; i++){ var mid = (a + b) / 2; if(sunAltAt(mid, lat, lon) + 0.8333 > 0) a = mid; else b = mid; }
-    return (a + b) / 2;
-  }
-  /* Crescent seen from a place at a moment (usually its sunset). */
-  function crescentAt(jd, lat, lon){
-    var s = skyAt(jd, lat, lon), arcv = s.moonAltTopo - s.sunAlt, sd = 0.27245 * s.par * 60, w = sd * (1 - Math.cos(rad(s.elong)));
-    var v = arcv - (-0.1018 * w * w * w + 0.7319 * w * w - 6.3226 * w + 7.1651);
-    return { alt: s.moonAltTopo, elong: s.elong, arcv: arcv, width: w, v: v, zone: v >= 5.65 ? 'A' : v >= 2 ? 'B' : v >= -0.96 ? 'C' : 'D' };
-  }
-  function metCriterion(method, y, m, d, loc, conj){
-    if(method === 'tr'){                               /* Istanbul 2016: anywhere on Earth before 24:00 UT */
-      var endUT = dayNumOf(y, m, d) + 1 + 2440587.5;
-      for(var lat = -60; lat <= 60; lat += 15) for(var lon = -165; lon <= 15; lon += 15){
-        var ss = sunsetJD(y, m, d, lat, lon);
-        if(!ss || ss > endUT || ss < conj) continue;
-        var c = skyAt(ss, lat, lon);
-        if(c.elong >= 8 && c.moonAltTopo >= 5) return true;
-      }
-      return false;
-    }
-    var ssl = sunsetJD(y, m, d, loc.lat, loc.lon);
-    if(!ssl || ssl < conj) return false;
-    if(method === 'conj') return true;
-    var cr = crescentAt(ssl, loc.lat, loc.lon);
-    if(method === 'mabims') return cr.alt >= 3 && cr.elong >= 6.4;
-    return cr.v >= 2;                                  /* 'vis': Odeh zone B or better */
-  }
-  var STARTS = {};
-  function rawStart(method, loc, k){
-    var conj = newMoonJD(k), dn0 = method === 'tr' ? Math.floor(conj - 2440587.5) : civilDayOfJD(conj, loc.tz || 'UTC');
-    for(var i = 0; i < 4; i++){ var ymd = ymdOfDay(dn0 + i); if(metCriterion(method, ymd[0], ymd[1], ymd[2], loc, conj)) return dn0 + i + 1; }
-    return dn0 + 3;
-  }
-  /* A month is 29 or 30 days whatever the local sky did, so each start is kept within that of its neighbour,
-     chaining outward from the reference month. */
-  function monthStart(method, loc, k){
-    var base = method + '|' + (method === 'tr' ? '' : loc.lat.toFixed(2) + ',' + loc.lon.toFixed(2)) + '|';
-    if(STARTS[base + k] !== undefined) return STARTS[base + k];
-    if(STARTS[base + K_REF] === undefined) STARTS[base + K_REF] = rawStart(method, loc, K_REF);
-    var j, v;
-    if(k > K_REF){ for(j = K_REF + 1; j <= k; j++){ if(STARTS[base + j] !== undefined) continue; var p; v = rawStart(method, loc, j); p = STARTS[base + (j - 1)]; STARTS[base + j] = Math.max(p + 29, Math.min(p + 30, v)); } }
-    else { for(j = K_REF - 1; j >= k; j--){ if(STARTS[base + j] !== undefined) continue; v = rawStart(method, loc, j); var q = STARTS[base + (j + 1)]; STARTS[base + j] = Math.max(q - 30, Math.min(q - 29, v)); } }
-    return STARTS[base + k];
-  }
-  /* The Hijri date of a calendar day (y, m, d) by method: {y, m, d}. */
-  function hijriBy(method, loc, y, m, d){
-    var dn = dayNumOf(y, m, d), jd = dn + 0.5 + 2440587.5, k = Math.floor((jd - 2451550.09766) / 29.530588861);
-    for(var kk = k + 1; kk >= k - 2; kk--){
-      var st = monthStart(method, loc, kk);
-      if(st <= dn){ var idx = HIJRI_BASE + (kk - K_REF); return { y: Math.floor(idx / 12), m: idx % 12 + 1, d: dn - st + 1 }; }
-    }
-    return null;
-  }
-  function phaseName(e){
-    return (e < 6.5 || e > 353.5) ? 'New moon' : e < 84 ? 'Waxing crescent' : e < 96 ? 'First quarter' : e < 174 ? 'Waxing gibbous'
-      : e < 186 ? 'Full moon' : e < 264 ? 'Waning gibbous' : e < 276 ? 'Last quarter' : 'Waning crescent';
-  }
-  function moonInfo(date){
-    var jd = date.getTime() / 86400000 + 2440587.5, mp = moonPos(jd), sp = sunPos(jd), e = norm360(mp.lon - sp.lon);
-    return { p:e / 360, lit:Math.round(mp.lit * 100), name:phaseName(e) };
-  }
-  /* ASTRO-END */
 
   /* A phase as a picture: the lit part is an arc and an ellipse (seen from the northern hemisphere);
      with an id it also gets faint craters so the large moon does not look flat. */
@@ -529,38 +428,28 @@
   }
 
   /* ---- the moon screen: one big moon for the chosen day ---- */
-  function evening(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18); }
   function sameDay(a, b){ return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
   function moonHTML(){
-    var d = st.md, h = hijriOf(d), m = moonInfo(evening(d)), isToday = sameDay(d, today());
+    var d = st.md, h = hijriOf(d), m = moonInfo(d), isToday = sameDay(d, today());
     return '<h2 class="cm-h">Follow the moon</h2>'
-      + '<div class="cm-sky"><span class="cm-big">' + moonSVG(230, m.p, 'big') + '</span>'
-      + '<div class="cm-date"><b>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(d)) + ' · ' + esc(m.name) + ' · ' + m.lit + '% lit</small></div>'
+      + '<div class="cm-sky"><span class="cm-big">' + (m ? moonSVG(230, m.p, 'big') : '') + '</span>'
+      + '<div class="cm-date"><b>' + h.d + ' ' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(d)) + (m ? ' · ' + esc(m.name) + ' · ' + m.lit + '% lit' : ' · loads when you are online') + '</small></div>'
       + '<div class="cm-ctl"><button type="button" onclick="calMoonStep(-1)" aria-label="The day before">‹</button><button type="button" onclick="calMoonStep(1)" aria-label="The next day">›</button></div>'
       + '<small class="cm-hint">Swipe left or right to change the day</small>'
       + (isToday ? '' : '<button type="button" class="cal-link cm-reset" onclick="calMoon()">Back to today</button>') + '</div>'
       + placeHTML(d)
-      + '<p class="cal-none cm-note">The moon is shown as at about 6 pm. The Islamic month itself begins with the sighting of the new crescent, which can differ from the astronomical new moon.</p>';
+      + '<p class="cal-none cm-note">Moon phase, rise, set and sunset: U.S. Naval Observatory. The Islamic month begins with the sighting of the new crescent, which can differ from the astronomical new moon.</p>';
   }
-  function tfmt(jd){
-    if(!jd) return '–';
-    try { return new Intl.DateTimeFormat([], { hour:'numeric', minute:'2-digit', timeZone: LOC.tz || undefined }).format(new Date((jd - 2440587.5) * 86400000)); } catch(e){ return '–'; }
+  function tfmt(hm){
+    var m = /^(\d{1,2}):(\d{2})$/.exec(hm || '');
+    if(!m) return '–';
+    try { return new Date(2000, 0, 1, +m[1], +m[2]).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); } catch(e){ return hm; }
   }
-  var ZONE = { A:'Easy to see with the naked eye if the sky is clear.', B:'May be seen with the naked eye in good conditions.', C:'Only with binoculars or a telescope.', D:'Not visible.' };
   function placeHTML(d){
-    if(!LOC) return '<div class="cm-place"><p class="cal-none">Set your location to see moonrise, moonset, sunset and tonight’s crescent forecast.</p><button type="button" class="cal-pill-btn" onclick="calOpenSettings()">Set location</button></div>';
-    var y = d.getFullYear(), mo = d.getMonth() + 1, da = d.getDate(), se = sunEvents(y, mo, da, LOC.lat, LOC.lon), me = moonEvents(y, mo, da, LOC.lat, LOC.lon);
-    var out = '<div class="cm-place"><b>' + esc(locLabel()) + '</b><div class="cm-times"><span><small>Sunset</small>' + tfmt(se.set) + '</span><span><small>Moonrise</small>' + tfmt(me.rise) + '</span><span><small>Moonset</small>' + tfmt(me.set) + '</span></div>';
-    if(se.set){
-      var k = Math.floor((se.set - 2451550.09766) / 29.530588861), conj = newMoonJD(k), hrs = (se.set - conj) * 24;
-      if(hrs >= 0 && hrs < 72){
-        var c = crescentAt(se.set, LOC.lat, LOC.lon);
-        out += '<div class="cm-cres"><b>Crescent this evening</b><small>' + Math.round(hrs) + ' hours after the new moon, ' + c.alt.toFixed(1) + '° up at sunset.</small><span class="cm-zone z' + c.zone + '">' + ZONE[c.zone] + '</span></div>';
-      } else if(hrs < 0 && hrs > -30){
-        out += '<div class="cm-cres"><b>Crescent this evening</b><small>The new moon has not yet happened at sunset, so no crescent can be seen.</small></div>';
-      }
-    }
-    return out + '</div>';
+    if(!LOC) return '<div class="cm-place"><p class="cal-none">Set your location to see moonrise, moonset and sunset.</p><button type="button" class="cal-pill-btn" onclick="calOpenSettings()">Set location</button></div>';
+    var r = moonDay(d);
+    if(!r) return '<div class="cm-place"><b>' + esc(locLabel()) + '</b><p class="cal-none">Times load when you are online.</p></div>';
+    return '<div class="cm-place"><b>' + esc(locLabel()) + '</b><div class="cm-times"><span><small>Sunset</small>' + tfmt(r.sunset) + '</span><span><small>Moonrise</small>' + tfmt(r.rise) + '</span><span><small>Moonset</small>' + tfmt(r.set) + '</span></div></div>';
   }
   window.calOpenSettings = function(){ st.setOpen = true; st.view = 'today'; render(); window.scrollTo(0, document.body.scrollHeight); };
   function moonBody(){ return '<button type="button" class="cal-link cm-back" onclick="calView(\'today\')">‹ Today</button><div id="cal-moon" ontouchstart="calMoonTS(event)" ontouchend="calMoonTE(event)">' + moonHTML() + '</div>'; }
@@ -596,10 +485,10 @@
     var evNow = eventsOn(h, t, ALL);
     var out = '<section class="cal-sky"><div class="sk-top"><span class="sk-med"><b>' + h.d + '</b></span>'
       + '<span class="sk-txt"><b>' + esc(MONTHS[h.m - 1][0]) + '</b><small>' + h.y + ' AH · ' + esc(WD_LONG[today().getDay()] + ' ' + gText(today())) + '</small></span>'
-      + '<span class="sk-moon">' + moonSVG(78, m.p) + '</span></div>'
+      + '<span class="sk-moon">' + (m ? moonSVG(78, m.p) : '') + '</span></div>'
       + (arDate(t) ? '<div class="sk-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</div>' : '')
-      + '<div class="sk-foot"><span>' + esc(m.name) + ' · ' + m.lit + '% lit</span><span class="sk-link" role="button" tabindex="0" onclick="calMoon()">Follow the moon ›</span></div>'
-      + '<div class="sk-sub">' + esc(nextMonthLine(t, h)) + ' · ' + esc(methodName(METHOD)) + (afterSunset() ? ' · new day from sunset' : '') + '</div></section>';
+      + '<div class="sk-foot"><span>' + (m ? esc(m.name) + ' · ' + m.lit + '% lit' : 'Moon shows when you are online') + '</span><span class="sk-link" role="button" tabindex="0" onclick="calMoon()">Follow the moon ›</span></div>'
+      + '<div class="sk-sub">' + esc(nextMonthLine(t, h)) + ' · ' + esc(methodName(METHOD)) + (isExact(t) ? '' : ' · approximate until online') + (afterSunset() ? ' · new day from sunset' : '') + '</div></section>';
     if(evNow.length) out += '<section class="cal-sec"><h2>Today</h2>' + evNow.map(function(e){ return eventRow(e, h, t); }).join('') + '</section>';
     var up = upcoming(6);
     out += '<section class="cal-sec"><h2>Ahead</h2>' + (up.length ? '<div class="cl-list">' + up.map(upRow).join('') + '</div>' : '<p class="cal-none">Nothing recorded in the coming year.</p>') + '</section>';
@@ -628,22 +517,22 @@
       + '<div class="cal-title"><b>' + y + ' AH</b></div><button type="button" class="cal-nav" onclick="calYear(1)" aria-label="Next year">›</button></div>'
       + '<div class="cal-years">' + cards + '</div>';
   }
+  function rad(x){ return x * Math.PI / 180; }
   function locLabel(){ return LOC ? (LOC.name || 'Your location') : 'Not set'; }
   function settingsBox(){
     var out = '<p class="cal-foot">' + esc(methodName(METHOD)) + (OFFSET ? ' (adjusted ' + (OFFSET > 0 ? '+1' : '−1') + ' day)' : '') + (LOC ? ' · ' + esc(locLabel()) : '')
       + '. <button type="button" class="cal-link" onclick="calSetOpen()">Calendar settings</button></p>';
     if(!st.setOpen) return out;
-    out += '<div class="cal-set"><h3>Where you are</h3><p class="cal-none">' + (LOC ? esc(locLabel()) + ' · ' + LOC.lat.toFixed(2) + '°, ' + LOC.lon.toFixed(2) + '°' : 'Not set. It is used for moonrise, moonset, sunset and the crescent forecast, and stays on this device.') + '</p>'
+    out += '<div class="cal-set"><h3>Where you are</h3><p class="cal-none">' + (LOC ? esc(locLabel()) + ' · ' + LOC.lat.toFixed(2) + '°, ' + LOC.lon.toFixed(2) + '°' : 'Not set. It is used for moonrise, moonset and sunset, and stays on this device.') + '</p>'
       + '<div class="cal-set-row"><button type="button" class="cal-pill-btn" onclick="calUseGPS()">Use my location</button><input type="search" class="cal-city" placeholder="Search a city" oninput="calCitySearch(this.value)" aria-label="Search a city"></div>'
       + '<p class="cal-none" id="cal-loc-msg">' + esc(st.locMsg || '') + '</p><div id="cal-cities" class="cal-cities">' + citiesHTML() + '</div>'
-      + '<h3>How months start</h3>'
+      + '<h3>Hijri dates follow</h3>'
       + METHODS.map(function(x){
-          var off = x.loc && !LOC;
-          return '<button type="button" class="cal-method' + (METHOD === x.id ? ' on' : '') + (off ? ' off' : '') + '" onclick="calMethod(\'' + x.id + '\')"' + (off ? ' aria-disabled="true"' : '') + '><b>' + esc(x.name) + '</b><small>' + esc(x.note) + (off ? ' (Set your location first.)' : '') + '</small></button>';
+          return '<button type="button" class="cal-method' + (METHOD === x.id ? ' on' : '') + '" onclick="calMethod(\'' + x.id + '\')"><b>' + esc(x.name) + '</b><small>' + esc(x.note) + '</small></button>';
         }).join('')
       + '<h3>Local sighting</h3><p class="cal-none">Where the month is announced by sighting, move the dates by a day.</p><div class="cal-off">'
-      + [[-1,'A day earlier'],[0,'As calculated'],[1,'A day later']].map(function(x){ return '<button type="button" class="' + (x[0] === OFFSET ? 'on' : '') + '" onclick="calOffset(' + x[0] + ')">' + x[1] + '</button>'; }).join('')
-      + '</div><p class="cal-none cal-fine">Moonrise, sunset and visibility are calculated, not observed, and can differ from sighting by a day.</p></div>';
+      + [[-1,'A day earlier'],[0,'As published'],[1,'A day later']].map(function(x){ return '<button type="button" class="' + (x[0] === OFFSET ? 'on' : '') + '" onclick="calOffset(' + x[0] + ')">' + x[1] + '</button>'; }).join('')
+      + '</div><p class="cal-none cal-fine">Hijri dates: AlAdhan.com. Moon and sun: U.S. Naval Observatory. Both are kept on this device once loaded, so the calendar works offline. A published calendar can differ from local sighting by a day.</p></div>';
     return out;
   }
   function citiesHTML(){
@@ -684,7 +573,7 @@
     else if(up) line = 'Next · ' + esc(evTitle(up.e)) + ' · ' + inDays(up.n);
     else line = esc(nextMonthLine(t, h));
     return '<button type="button" class="cal-banner" onclick="openCalendar()" aria-label="Open the calendar. Today is ' + esc(hText(h) + ', ' + gText(today())) + '">'
-      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '<sup>' + ordSuffix(h.d) + '</sup></b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(today())) + ' · ' + esc(m.name) + '</small></span>' + moonSVG(44, m.p) + '</span>'
+      + '<span class="cb-row"><span class="sk-med"><b>' + h.d + '<sup>' + ordSuffix(h.d) + '</sup></b></span><span class="cb-m"><b>' + esc(MONTHS[h.m - 1][0]) + ' ' + h.y + '</b><small>' + esc(sdate(today())) + (m ? ' · ' + esc(m.name) : '') + '</small></span>' + (m ? moonSVG(44, m.p) : '') + '</span>'
       + (arDate(t) ? '<span class="cb-ar" dir="rtl" lang="ar">' + esc(arDate(t)) + '</span>' : '')
       + '<span class="cb-next"><span class="cb-t">' + line + '</span><span class="cb-c">›</span></span></button>';
   }
@@ -739,7 +628,7 @@
   };
   window.calMethod = function(id){
     var m = METHODS.filter(function(x){ return x.id === id; })[0];
-    if(!m || (m.loc && !LOC)) return;
+    if(!m) return;
     METHOD = id; try { localStorage.setItem(METHOD_KEY, id); } catch(e){}
     var t = itoday(), h = hijriOf(t); setMonthFrom(addDays(t, -(h.d - 1))); st.sel = h.d - 1; st.vy = h.y; render();
   };
@@ -846,5 +735,11 @@
     + '.cal-mark{position:absolute;top:calc(env(safe-area-inset-top,0px) + .8rem);left:6.2rem;width:2.3rem;height:2.3rem;border-radius:50%;border:none;cursor:pointer;background:rgba(250,245,234,.14);color:var(--paper);display:flex;align-items:center;justify-content:center}'
     + '.cal-mark:active{background:rgba(250,245,234,.28)}.masthead.compact .cal-mark{position:static;top:auto;left:auto}'
     ;
+  /* Start loading this month and its neighbours, and today's moon, so they are ready (and saved) before they are needed. */
+  try {
+    var nw = new Date(), pm = new Date(nw.getFullYear(), nw.getMonth() - 1, 15), nm = new Date(nw.getFullYear(), nw.getMonth() + 1, 15);
+    ensureMonth(nw.getFullYear(), nw.getMonth() + 1); ensureMonth(pm.getFullYear(), pm.getMonth() + 1); ensureMonth(nm.getFullYear(), nm.getMonth() + 1);
+    moonDay(today());
+  } catch(e){}
   var sty = document.createElement('style'); sty.id = 'cal-css'; sty.textContent = CSS; document.head.appendChild(sty);
 })();
