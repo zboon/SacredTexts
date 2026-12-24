@@ -43,7 +43,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- The Google font stylesheet loads without holding up the first paint (display=swap shows the text meanwhile). -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
 <!-- The bundled Arabic faces, fetched while the texts load rather than after
      the first render, so the Arabic doesn't visibly swap font. Font preloads
      need crossorigin even from this site, or they're fetched twice. (The
@@ -58,7 +60,6 @@
 <div id="app"><div class="placeholder"><div class="ph-star">۞</div><p>Loading the texts…</p></div></div>
 
 <script src="app.js"></script>
-<script src="survey.js"></script>
-<script src="calendar.js"></script>
+<script src="calendar.js" defer></script>
 </body>
 </html>

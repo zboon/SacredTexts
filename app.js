@@ -7,6 +7,8 @@
    render, so the rest of the script can treat them as ordinary
    arrays. How to write and add pieces: content/README.md.
    ================================================================ */
+/* False until the texts have loaded: the first paint is a home screen with no counts, drawn at once. */
+let contentReady = false;
 const CONTENT_ROOT = 'content/';
 const CONTENT_SECTIONS = [];   // { folder, pieces }, in the order declared below
 const CONTENT_MAPS = [];       // { folder, map } — sections that are one object, not a list of pieces
@@ -2237,7 +2239,7 @@ function homeCards(){
     const inner = `
         <span class="hc-ar">${c.ar}</span>
         <span class="hc-en">${c.en}</span>
-        <span class="hc-count">${countLabel(c.id, sectionCount(c.id))}</span>`;
+        <span class="hc-count">${contentReady ? countLabel(c.id, sectionCount(c.id)) : '\u00a0'}</span>`;
     /* A tile with an href leaves the app: a real link, opened in a new tab. */
     return c.href
       ? `
@@ -2544,8 +2546,9 @@ function renderIndex(){
   /* onHome: the home tab, searching or not — keeps the search bar, bismillah
      and hidden nav consistent so nothing jumps when you start typing.
      home: the landing cards specifically (i.e. not showing results). */
-  const onHome = state.tab === 'home';
-  const home = onHome && !state.query;
+  const loading = !contentReady;            /* texts still arriving: draw the home screen and nothing that needs them */
+  const onHome = loading || state.tab === 'home';
+  const home = loading || (onHome && !state.query);
   const sessionScreen = state.tab === 'session' && !state.query;
   const calendarScreen = state.tab === 'calendar' && !state.query && typeof calendarPanel === 'function';
   app.innerHTML = `
@@ -2554,7 +2557,7 @@ function renderIndex(){
     </div>
         <main class="index">
       ${(tabHasSearch() && !sessionScreen && !calendarScreen && !onHome) ? searchBox() : ''}
-      <div id="results">${(home ? calStrip() + homeCards() : sessionScreen ? sessionPanel() : calendarScreen ? calendarPanel() : renderResults()) + versionTag()}</div>
+      <div id="results">${(home ? (loading ? '' : calStrip()) + homeCards() : sessionScreen ? sessionPanel() : calendarScreen ? calendarPanel() : renderResults()) + versionTag()}</div>
       ${onHome ? searchBox(true) : ''}
     </main>
     ${onHome ? `<div class="home-feedback">
@@ -2564,7 +2567,7 @@ function renderIndex(){
       <div class="feedback-sub">Corrections to the Arabic or translation are welcome · جزاكم اللّٰه خيراً</div>
     </div>` : ''}
     <footer>Works offline once added to your home screen.</footer>`;
-  document.documentElement.classList.toggle('is-home', state.tab === 'home');
+  document.documentElement.classList.toggle('is-home', onHome);
   document.documentElement.setAttribute('data-theme', sectionThemeOf(state.tab));
   window.scrollTo(0,0);
   if(state.query){ const el=document.getElementById('search'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
@@ -6171,11 +6174,13 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', saveLast);
 
-/* Startup: the texts first, then everything that shows them. */
+/* Startup: draw the home screen at once, load the texts behind it, then everything that shows them. */
+renderIndex();
 loadContent().then(({ errors, nothingLoaded }) => {
   errors.forEach(e => console.error('Content: ' + e));
   if(nothingLoaded){ showLoadFailure(errors); return; }
   if(errors.length) showLoadNotice(errors);
+  contentReady = true;
   start();
 });
 

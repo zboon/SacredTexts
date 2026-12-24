@@ -735,11 +735,11 @@
     + '.cal-mark{position:absolute;top:calc(env(safe-area-inset-top,0px) + .8rem);left:6.2rem;width:2.3rem;height:2.3rem;border-radius:50%;border:none;cursor:pointer;background:rgba(250,245,234,.14);color:var(--paper);display:flex;align-items:center;justify-content:center}'
     + '.cal-mark:active{background:rgba(250,245,234,.28)}.masthead.compact .cal-mark{position:static;top:auto;left:auto}'
     ;
-  /* Start loading this month and its neighbours, and today's moon, so they are ready (and saved) before they are needed. */
-  try {
+  /* Load this month and its neighbours, and today's moon, once the app is idle: they are saved for next time and must not compete with the texts at launch. */
+  (window.requestIdleCallback || function(f){ setTimeout(f, 2000); })(function(){ try {
     var nw = new Date(), pm = new Date(nw.getFullYear(), nw.getMonth() - 1, 15), nm = new Date(nw.getFullYear(), nw.getMonth() + 1, 15);
     ensureMonth(nw.getFullYear(), nw.getMonth() + 1); ensureMonth(pm.getFullYear(), pm.getMonth() + 1); ensureMonth(nm.getFullYear(), nm.getMonth() + 1);
     moonDay(today());
-  } catch(e){}
+  } catch(e){} }, { timeout:5000 });
   var sty = document.createElement('style'); sty.id = 'cal-css'; sty.textContent = CSS; document.head.appendChild(sty);
 })();

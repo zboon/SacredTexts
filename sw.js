@@ -1,24 +1,19 @@
 /* Offline support: caches the app shell, fonts, images and every text on the
    first visit.
 
-   Navigations are NETWORK-FIRST: the app checks for a newer index.html when
-   there is a connection, and falls back to the cache when there isn't. The
-   old worker was cache-first for everything, which meant the ONLY way to
-   ever see an update was for this file itself to change — so a deploy that
-   missed sw.js froze the app permanently with no way out from the phone.
-   The texts in content/ and the app's own app.js and styles.css are
-   network-first for the same reason: a corrected text or a code fix reaches
-   phones on their next launch with a connection, no bump needed, and the
-   page, its script and its styles stay in step.
+   The page, the texts in content/ and the app's own app.js and styles.css are
+   STALE-WHILE-REVALIDATE: the saved copy is shown at once (a cold start no
+   longer waits on the network) and each is refreshed in the background, so a
+   correction or code fix reaches phones on their next launch with a
+   connection, no bump needed. (The old worker was cache-first for everything,
+   which froze the app permanently when a deploy missed sw.js; this cannot,
+   because every launch refreshes the saved copies.)
    Everything else (fonts, images, icons, manifest) stays cache-first: it's
    large, it doesn't change, and it's what makes the app work with no signal. */
 const CACHE = 'sacredtexts-v447'; // bump this whenever you update index.html
 const CORE = ['./', './index.html', './styles.css', './app.js', './survey.js', './calendar.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './fonts/UthmanicHafs.otf', './fonts/Amiri-Regular.woff', './fonts/Amiri-Bold.woff',
   './img/medallion.png', './img/header-bismillah.png'];
-
-/* How long the network gets before the cached copy is used instead. */
-const NETWORK_TIMEOUT = 4000;
 
 /* The texts: content/<section>/<piece>.json, next to this file. */
 const CONTENT_URL = new URL('./content/', self.location.href).href;
@@ -109,14 +104,6 @@ self.addEventListener('activate', e => {
   );
 });
 
-/* Whether the network just failed to answer in time: for the page itself, or
-   for any fresh file (isFresh). The rest of this launch's fresh files then
-   come straight from the cache, so a weak signal costs one wait, not one per
-   stage of loading (the page, its script and styles, the listings, the
-   pieces). The next navigation the network answers resets it. It lives only
-   as long as the worker does; a fresh worker starts out trying the network. */
-let freshFromCache = false;
-
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -125,35 +112,32 @@ self.addEventListener('fetch', e => {
      these: the app stores its own copy, and a cache-first copy here would freeze the dates. */
   try { const h = new URL(req.url).hostname; if (h === 'api.aladhan.com' || h === 'aa.usno.navy.mil') return; } catch (_) {}
 
-  /* The page itself: try the network, keep what comes back, fall back to the
-     cache. A slow connection shouldn't mean a blank screen, so the network
-     attempt gives up after 4 seconds and the cached shell is used instead. */
+  /* The page itself: shown straight from the saved copy, and refreshed from
+     the network in the background for the next launch. Waiting on the network
+     first is what made a cold start slow on a weak signal. With nothing saved
+     yet, the network answers. */
   if (req.mode === 'navigate') {
     e.respondWith(
-      Promise.race([
-        /* Same reasoning: ask the network, not the HTTP cache, or a stale
-           copy gets stored and served back as though it were current. */
-        fetch(new Request(req.url, { cache: 'no-store' })).then(resp => {
+      caches.match('./index.html').then(cached => {
+        /* Ask the network, not the HTTP cache, or a stale copy is stored and served as though current. */
+        const net = fetch(new Request(req.url, { cache: 'no-store' })).then(resp => {
           if (resp && resp.ok) {
             const copy = resp.clone();
             caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
           }
           return resp;
-        }),
-        new Promise(res => setTimeout(() => res(null), NETWORK_TIMEOUT))
-      ])
-        .then(resp => { freshFromCache = !resp; return resp || caches.match('./index.html'); })
-        .catch(() => { freshFromCache = true; return caches.match('./index.html'); })
+        });
+        if (cached) { e.waitUntil(net.catch(() => {})); return cached; }
+        return net.catch(() => caches.match('./index.html'));
+      })
     );
     return;
   }
 
-  /* A text, or the app's script or styles: network first, unless the network
-     just failed to answer in time. */
+  /* A text, or the app's script or styles: the saved copy at once, refreshed
+     in the background (so a correction shows on the next launch). */
   if (isFresh(req.url)) {
-    e.respondWith(freshFromCache
-      ? caches.match(req).then(cached => cached || networkFirst(req))
-      : networkFirst(req));
+    e.respondWith(staleWhileRevalidate(e, req));
     return;
   }
 
@@ -187,23 +171,22 @@ function isFresh(url){
   return (url.startsWith(CONTENT_URL) && u.pathname.endsWith('.json')) || APP_FILES.includes(bare);
 }
 
-/* Ask the network and keep what comes back. 'no-cache' makes the browser
-   revalidate its own HTTP-cached copy, so an unchanged file costs a small 304
-   rather than a download, yet nothing stale is ever used. After
-   NETWORK_TIMEOUT the cached copy is served, and the rest of this launch's
-   fresh files skip the network (freshFromCache); with no cached copy yet,
-   keep waiting for the network rather than fail. */
-function networkFirst(req){
-  const network = fetch(new Request(req, { cache: 'no-cache' })).then(resp => {
-    if (resp.ok) {
-      const copy = resp.clone();
-      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-    }
-    return resp;
+/* Serve the saved copy immediately and refresh it from the network in the
+   background. 'no-cache' makes the browser revalidate its own HTTP-cached
+   copy, so an unchanged file costs a small 304 rather than a download. With
+   no saved copy yet, the network answers. A new release (sw.js changing)
+   still precaches everything fresh at install, so only fixes that ship
+   without a version bump arrive a launch later. */
+function staleWhileRevalidate(e, req){
+  return caches.match(req).then(cached => {
+    const net = fetch(new Request(req, { cache: 'no-cache' })).then(resp => {
+      if (resp.ok) {
+        const copy = resp.clone();
+        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+      }
+      return resp;
+    });
+    if (cached) { e.waitUntil(net.catch(() => {})); return cached; }
+    return net.catch(() => Response.error());
   });
-  const timeout = new Promise(res => setTimeout(() => res(null), NETWORK_TIMEOUT));
-  return Promise.race([network.catch(() => null), timeout])
-    .then(resp => { if (!resp) freshFromCache = true; return resp || caches.match(req); })
-    .then(resp => resp || network)
-    .catch(() => Response.error());
 }
