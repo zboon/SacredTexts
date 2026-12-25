@@ -2259,7 +2259,7 @@ function homeCards(){
 /* Sections that take reader submissions ("Add yours"): section id -> kind. The forms live in submit.js,
    fetched only when one is opened. Silsila is deliberately not here. */
 const SUBMIT_KINDS = { qasidas:'qasida', biographies:'biography', turuqs:'turuq' };
-const SUBMIT_LABELS = { qasida:'Add your own qasida', biography:'Add your own biography', turuq:'Add your own turuq information' };
+const SUBMIT_LABELS = { qasida:'Add Your Own Qasida', biography:'Add Your Own Biography', turuq:'Add Your Own Tariqa Information' };
 function loadSubmit(){
   if(typeof stSubmit === 'function') return Promise.resolve();
   return new Promise((resolve, reject) => {
