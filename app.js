@@ -2256,10 +2256,23 @@ function homeCards(){
 
 /* Each section introduces itself at the top of its own page, rather than
    crowding the landing page. */
+/* Sections that take reader submissions ("Add yours"): section id -> kind. The forms live in submit.js,
+   fetched only when one is opened. Silsila is deliberately not here. */
+const SUBMIT_KINDS = { qasidas:'qasida', biographies:'biography', turuqs:'turuq' };
+function loadSubmit(){
+  if(typeof stSubmit === 'function') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'submit.js'; s.onload = resolve; s.onerror = () => reject(new Error('offline'));
+    document.head.appendChild(s);
+  });
+}
+function openSubmit(kind){ loadSubmit().then(() => stSubmit(kind)).catch(() => alert('This needs a connection. Please try again when you are online.')); }
 function sectionIntro(id){
   const c = HOME_CARDS.find(x => x.id === id) || MAWLID_COLLECTIONS.find(x => x.id === id)
          || PRAISE_SECTIONS.find(x => x.id === id);
-  return c ? `<div class="section-intro">${c.desc}</div>` : '';
+  const add = SUBMIT_KINDS[id] ? `<button type="button" class="sub-add" onclick="openSubmit('${SUBMIT_KINDS[id]}')">Add yours · أضف</button>` : '';
+  return c ? `<div class="section-intro">${c.desc}${add}</div>` : '';
 }
 
 function goHome(){
@@ -6190,6 +6203,8 @@ function start(){
   renderIndex();
   joinFromLink();
   restoreRecent();
+  /* The reviewer's link (#review) opens the page that approves submissions. */
+  if(/(^|[#&?])review($|[=&])/.test((location.hash || '') + (location.search || ''))) loadSubmit().then(() => stReview()).catch(() => {});
   /* The hidden survey link (#survey or ?survey) wins. survey.js is normally loaded by
      index.html, but a phone that still holds the previous index.html from the service
      worker has no such tag (app.js is fetched fresh, the page is not), so load it here
