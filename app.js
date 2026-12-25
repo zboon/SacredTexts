@@ -2259,6 +2259,7 @@ function homeCards(){
 /* Sections that take reader submissions ("Add yours"): section id -> kind. The forms live in submit.js,
    fetched only when one is opened. Silsila is deliberately not here. */
 const SUBMIT_KINDS = { qasidas:'qasida', biographies:'biography', turuqs:'turuq' };
+const SUBMIT_LABELS = { qasida:'Add your own qasida', biography:'Add your own biography', turuq:'Add your own turuq information' };
 function loadSubmit(){
   if(typeof stSubmit === 'function') return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -2271,7 +2272,7 @@ function openSubmit(kind){ loadSubmit().then(() => stSubmit(kind)).catch(() => a
 function sectionIntro(id){
   const c = HOME_CARDS.find(x => x.id === id) || MAWLID_COLLECTIONS.find(x => x.id === id)
          || PRAISE_SECTIONS.find(x => x.id === id);
-  const add = SUBMIT_KINDS[id] ? `<button type="button" class="sub-add" onclick="openSubmit('${SUBMIT_KINDS[id]}')">Add yours · أضف</button>` : '';
+  const add = SUBMIT_KINDS[id] ? `<button type="button" class="sub-add" onclick="openSubmit('${SUBMIT_KINDS[id]}')">${SUBMIT_LABELS[SUBMIT_KINDS[id]]}</button>` : '';
   return c ? `<div class="section-intro">${c.desc}${add}</div>` : '';
 }
 

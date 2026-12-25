@@ -1669,5 +1669,5 @@
 }
 
 /* "Add yours" on the Qasidas, Biographies and Turuqs pages (the form itself is styled in submit.js, loaded on demand). */
-.sub-add{display:block;margin:.8rem auto 0;font:inherit;font-size:.9rem;cursor:pointer;border:1px solid var(--gold,#B8934A);background:transparent;color:var(--ink,#26281F);border-radius:999px;padding:.45rem 1.1rem}
+.sub-add{display:block;margin:1rem auto .4rem;font:inherit;font-size:1.1rem;font-weight:600;cursor:pointer;border:1.5px solid var(--gold,#B8934A);background:transparent;color:var(--ink,#26281F);border-radius:999px;padding:.75rem 1.6rem;max-width:100%}
 .sub-add:active{background:var(--gold-soft,#D8C193)}
