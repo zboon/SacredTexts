@@ -10,7 +10,7 @@
    because every launch refreshes the saved copies.)
    Everything else (fonts, images, icons, manifest) stays cache-first: it's
    large, it doesn't change, and it's what makes the app work with no signal. */
-const CACHE = 'sacredtexts-v453'; // bump this whenever you update index.html
+const CACHE = 'sacredtexts-v454'; // bump this whenever you update index.html
 const CORE = ['./', './index.html', './styles.css', './app.js', './survey.js', './submit.js', './calendar.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './fonts/UthmanicHafs.otf', './fonts/Amiri-Regular.woff', './fonts/Amiri-Bold.woff',
   './img/medallion.png', './img/header-bismillah.png'];
