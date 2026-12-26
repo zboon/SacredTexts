@@ -1744,10 +1744,10 @@ function biographyCards(){
   const items = BIOGRAPHY_CHAPTERS.map((c,n)=>({c,n})).filter(x=>matchesQuery(x.c, state.query));
   if(items.length === 0) return '';
   return items.map(({c,n})=>`
-        <button class="qcard" onclick="openBiography(${n})">
+        <button class="qcard qcard-bio" onclick="openBiography(${n})">
           <span class="titles">
-            <span class="t-ar"${c.latin ? ` style="font-family:'Crimson Pro',serif;direction:ltr;text-align:left"` : ''}>${c.titleArabic}</span>
-            <span class="t-en">${c.titleEnglish}</span>
+            <span class="t-en lead">${c.titleEnglish}</span>
+            <span class="t-ar">${c.titleArabic}</span>
           </span>
           <span class="chev">›</span>
         </button>` + hitList('g', n)).join('');
