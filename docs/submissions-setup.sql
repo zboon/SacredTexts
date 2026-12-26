@@ -59,3 +59,30 @@ grant execute on function public.review_list(text), public.review_set(text, bigi
 
 -- Last step: choose your passphrase (long, not used elsewhere), then run this line on its own:
 --   select public.set_reviewer_passphrase('choose a long passphrase here');
+
+-- ---------------------------------------------------------------------------
+-- Review from a Claude session. These two do the same as review_list / review_set but read the
+-- passphrase from a request header (x-reviewer-secret) instead of an argument, so a session can
+-- hold the passphrase as a saved secret and never put it in a command or a chat.
+create or replace function public.review_list_h() returns setof public.submissions
+language plpgsql security definer set search_path = public, extensions as $$
+declare p text := coalesce(current_setting('request.headers', true)::json ->> 'x-reviewer-secret', '');
+begin
+  if not exists (select 1 from reviewer_secret where hash = crypt(p, hash)) then
+    perform pg_sleep(1); raise exception 'wrong passphrase';
+  end if;
+  return query select * from submissions order by created_at desc limit 200;
+end $$;
+
+create or replace function public.review_set_h(sid bigint, new_status text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare p text := coalesce(current_setting('request.headers', true)::json ->> 'x-reviewer-secret', '');
+begin
+  if not exists (select 1 from reviewer_secret where hash = crypt(p, hash)) then
+    perform pg_sleep(1); raise exception 'wrong passphrase';
+  end if;
+  if new_status not in ('pending','approved','rejected') then raise exception 'bad status'; end if;
+  update submissions set status = new_status where id = sid;
+end $$;
+
+grant execute on function public.review_list_h(), public.review_set_h(bigint, text) to anon, authenticated;
