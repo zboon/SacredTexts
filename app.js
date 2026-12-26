@@ -1745,7 +1745,6 @@ function biographyCards(){
   if(items.length === 0) return '';
   return items.map(({c,n})=>`
         <button class="qcard" onclick="openBiography(${n})">
-          <span class="num">${toArNum(n+1)}</span>
           <span class="titles">
             <span class="t-ar"${c.latin ? ` style="font-family:'Crimson Pro',serif;direction:ltr;text-align:left"` : ''}>${c.titleArabic}</span>
             <span class="t-en">${c.titleEnglish}</span>
