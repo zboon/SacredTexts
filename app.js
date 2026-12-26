@@ -2098,7 +2098,7 @@ function qawwaliCards(){
   const items = QAWWALI_CHAPTERS.map((c,n)=>({c,n})).filter(x=>matchesQuery(x.c, state.query));
   if(items.length === 0) return '';
   return items.map(({c,n})=>`
-        <button class="qcard" onclick="openQawwali(${n})">
+        <button class="qcard qcard-sub" onclick="openQawwali(${n})">
           <span class="num">${toArNum(n+1)}</span>
           <span class="titles">
             <span class="t-ar" style="font-family:'Crimson Pro',serif;direction:ltr;text-align:left">${c.titleArabic}</span>
